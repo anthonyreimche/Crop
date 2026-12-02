@@ -19,3 +19,6 @@ export const DEFAULT_TRANSFORM: TransformParams = {
   flipH: false,
   flipV: false,
 };
+
+/** Straighten turns at most this many degrees either way. */
+export const STRAIGHTEN_MAX = 45;

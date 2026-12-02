@@ -14,8 +14,12 @@
 // stage never differed between process versions, so every line carries the
 // same text.
 
-import type { DevelopParams, ImageSpaceMatrix, Line, ProcessingStageContribution } from "./safelight";
+import type { DevelopParams, ImageSpaceMatrix, ProcessingStageContribution } from "./safelight";
 import { mat3Mul, type Mat3 } from "./transform";
+
+/** A release line: the process version its stage text was written for, and
+ *  the extension's major version. */
+export type Line = 1 | 2 | 3;
 
 export const STAGE_ID = "safelight.crop.geometry";
 

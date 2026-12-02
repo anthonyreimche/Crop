@@ -13,8 +13,8 @@ import { CROP_TOOL } from "./CropCanvas";
 import { CropPanel } from "./CropPanel";
 import { GRID_SLOT, GridOverlay } from "./GridOverlay";
 import { initRuntime } from "./rt";
-import type { Line, SafelightAPI } from "./safelight";
-import { geometryStage } from "./stages";
+import type { SafelightAPI } from "./safelight";
+import { geometryStage, type Line } from "./stages";
 import {
   cropMode,
   cycleGuide,
@@ -53,7 +53,7 @@ export function activate(host: SafelightAPI): void {
     // It edits the one open photo, so it stays out of the Library.
     modules: ["develop"],
     onReset: () => {
-      setCropOptions({ aspect: 0 });
+      setCropOptions({ aspect: -1 });
       void host.stores.useDevelopStore.getState().resetParams(["crop", "straighten"], "Reset Crop & Straighten");
     },
   });

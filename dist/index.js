@@ -352,8 +352,13 @@ function S(e, t, n) {
 	};
 }
 //#endregion
-//#region src/crop-guides.ts
-var C = [
+//#region src/defaults.ts
+var C = {
+	x: 0,
+	y: 0,
+	width: 1,
+	height: 1
+}, w = [
 	{
 		id: "thirds",
 		label: "Thirds"
@@ -379,22 +384,22 @@ var C = [
 		label: "Spiral"
 	}
 ];
-function w(e) {
-	return C[(C.findIndex((t) => t.id === e) + 1) % C.length].id;
+function T(e) {
+	return w[(w.findIndex((t) => t.id === e) + 1) % w.length].id;
 }
-var T = {
+var E = {
 	min: 2,
 	max: 20,
 	initial: 8
-}, E = .5 - .5 / Math.sqrt(5), D = .5 + .5 / Math.sqrt(5);
-function O(e, t, n, r, i, a) {
+}, D = .5 - .5 / Math.sqrt(5), O = .5 + .5 / Math.sqrt(5);
+function k(e, t, n, r, i, a) {
 	let o = i - n, s = a - r, c = ((e - n) * o + (t - r) * s) / (o * o + s * s);
 	return {
 		x: n + c * o,
 		y: r + c * s
 	};
 }
-function k(e, t) {
+function A(e, t) {
 	let n = (1 + Math.sqrt(5)) / 2, r = e / n, i = t - t / n, a = 2 / Math.PI * Math.log(n), o = Math.hypot(Math.max(r, e - r), Math.max(i, t - i)) * 1.15, s = Math.atan2(-i, e - r), c = Math.PI / 2 * 4.5, l = "";
 	for (let e = 0; e <= 120; e++) {
 		let t = e / 120 * c, n = o * Math.exp(-a * t), u = s + t, d = r + n * Math.cos(u), f = i + n * Math.sin(u);
@@ -402,7 +407,7 @@ function k(e, t) {
 	}
 	return l.trim();
 }
-function A(e, t, n, r = T.initial) {
+function j(e, t, n, r = E.initial) {
 	let i = [], a = [], o = (e) => i.push({
 		x1: e * t,
 		y1: 0,
@@ -419,7 +424,7 @@ function A(e, t, n, r = T.initial) {
 			o(1 / 3), o(2 / 3), s(1 / 3), s(2 / 3);
 			break;
 		case "golden":
-			o(E), o(D), s(E), s(D);
+			o(D), o(O), s(D), s(O);
 			break;
 		case "grid":
 			for (let e = 1; e < r; e++) o(e / r);
@@ -457,14 +462,14 @@ function A(e, t, n, r = T.initial) {
 				x2: t,
 				y2: n
 			});
-			let e = O(t, 0, 0, 0, t, n);
+			let e = k(t, 0, 0, 0, t, n);
 			i.push({
 				x1: t,
 				y1: 0,
 				x2: e.x,
 				y2: e.y
 			});
-			let r = O(0, n, 0, 0, t, n);
+			let r = k(0, n, 0, 0, t, n);
 			i.push({
 				x1: 0,
 				y1: n,
@@ -473,7 +478,7 @@ function A(e, t, n, r = T.initial) {
 			});
 			break;
 		}
-		case "spiral": o(E), o(D), s(E), s(D), a.push(k(t, n));
+		case "spiral": o(D), o(O), s(D), s(O), a.push(A(t, n));
 	}
 	return {
 		lines: i,
@@ -482,66 +487,66 @@ function A(e, t, n, r = T.initial) {
 }
 //#endregion
 //#region src/state.ts
-var j = {
+var M = {
 	cropping: !1,
 	guide: "thirds",
 	guideFlip: 0
-}, M = /* @__PURE__ */ new Set(), N = (e) => {
-	j = {
-		...j,
+}, N = /* @__PURE__ */ new Set(), P = (e) => {
+	M = {
+		...M,
 		...e
 	};
-	for (let e of M) e();
-}, P = () => j, F = (e) => j.cropping !== e && N({ cropping: e }), I = (e) => N({ guide: e }), L = () => N({ guide: w(j.guide) }), R = () => N({ guideFlip: (j.guideFlip + 1) % 4 }), z = (e) => (M.add(e), () => void M.delete(e)), B = () => e.useSyncExternalStore(z, P), ee = () => N({
+	for (let e of N) e();
+}, F = () => M, I = (e) => M.cropping !== e && P({ cropping: e }), L = (e) => P({ guide: e }), R = () => P({ guide: T(M.guide) }), z = () => P({ guideFlip: (M.guideFlip + 1) % 4 }), B = (e) => (N.add(e), () => void N.delete(e)), V = () => e.useSyncExternalStore(B, F), H = () => P({
 	cropping: !1,
 	guide: "thirds",
 	guideFlip: 0
-}), V = "safelight.crop.options", te = {
+}), ee = "safelight.crop.options", te = {
 	constrain: !0,
 	aspect: -1
 };
 function ne() {
-	t.variables.register(V, {
+	t.variables.register(ee, {
 		initial: te,
 		description: "Crop & Straighten: whether a crop keeps inside the image, and its aspect lock."
 	});
 }
-var re = () => t.variables.get("safelight.crop.options")?.value ?? te, H = (e) => void t.variables.update(V, (t) => ({
+var re = () => t.variables.get("safelight.crop.options")?.value ?? te, U = (e) => void t.variables.update(ee, (t) => ({
 	...t,
 	...e
 }));
 function ie() {
 	let [n, r] = e.useState(re);
-	return e.useEffect(() => t.variables.subscribe(V, (e) => r(e.value)), []), n;
+	return e.useEffect(() => t.variables.subscribe(ee, (e) => r(e.value)), []), n;
 }
-function U() {
+function ae() {
 	let { sourceSize: e } = t.stores.useDevelopStore.getState();
 	if (e.width > 0 && e.height > 0) return e.width / e.height;
 	let { photos: n, activePhotoId: r } = t.stores.useCatalogStore.getState(), i = n.find((e) => e.id === r);
 	return i && i.width > 0 && i.height > 0 ? i.width / i.height : 1;
 }
-function ae() {
+function oe() {
 	return t.stores.useDevelopStore((e) => e.sourceSize), t.stores.useCatalogStore((e) => {
 		let t = e.photos.find((t) => t.id === e.activePhotoId);
 		return t ? `${t.width}x${t.height}` : "";
-	}), U();
+	}), ae();
 }
-var oe = "levelWith", W = "showGrid", G = "gridSize", se = "gridColour", K = "gridOpacity", ce = /* @__PURE__ */ new Set([
+var se = "levelWith", W = "showGrid", G = "gridSize", ce = "gridColour", K = "gridOpacity", le = /* @__PURE__ */ new Set([
 	W,
 	G,
-	se,
+	ce,
 	K
 ]), q = {
 	min: 10,
 	max: 100,
 	initial: 40
 };
-function le() {
+function ue() {
 	t.registerSettings({
 		title: "Crop & Straighten",
 		fields: [
 			{
-				key: oe,
+				key: se,
 				label: "Level line",
 				hint: "How you draw a line along the horizon or an edge to level the photo while cropping. Right-drag leaves Ctrl-drag to crop as a plain drag.",
 				type: "select",
@@ -555,7 +560,7 @@ function le() {
 				}]
 			},
 			{
-				key: se,
+				key: ce,
 				label: "Grid colour",
 				hint: "The colour of the grid's lines. Black shows better over bright photos.",
 				type: "select",
@@ -582,34 +587,30 @@ function le() {
 	});
 }
 var J = () => t.settings.get("levelWith", "ctrl") === "right" ? "right" : "ctrl";
-function ue() {
+function de() {
 	let [n, r] = e.useState(J);
 	return e.useEffect(() => t.settings.onChange((e) => {
 		e === "levelWith" && r(J());
 	}), []), n;
 }
-var de = (e, t) => typeof e == "number" && Number.isFinite(e) ? Math.min(t.max, Math.max(t.min, Math.round(e))) : t.initial, fe = () => ({
+var fe = (e, t) => typeof e == "number" && Number.isFinite(e) ? Math.min(t.max, Math.max(t.min, Math.round(e))) : t.initial, pe = () => ({
 	show: t.settings.get(W, !1) === !0,
-	size: de(t.settings.get(G, T.initial), T),
+	size: fe(t.settings.get(G, E.initial), E),
 	colour: t.settings.get("gridColour", "white") === "black" ? "black" : "white",
-	opacity: de(t.settings.get(K, q.initial), q)
-}), pe = (e) => t.settings.set(W, e), me = () => pe(!fe().show), he = (e) => t.settings.set(G, de(e, T)), ge = ({ colour: e, opacity: t }) => `rgba(${e === "black" ? "0, 0, 0" : "255, 255, 255"}, ${t / 100})`;
-function _e() {
-	let [n, r] = e.useState(fe);
+	opacity: fe(t.settings.get(K, q.initial), q)
+}), me = (e) => t.settings.set(W, e), he = () => me(!pe().show), ge = (e) => t.settings.set(G, fe(e, E)), _e = ({ colour: e, opacity: t }) => `rgba(${e === "black" ? "0, 0, 0" : "255, 255, 255"}, ${t / 100})`;
+function ve() {
+	let [n, r] = e.useState(pe);
 	return e.useEffect(() => t.settings.onChange((e) => {
-		ce.has(e) && r(fe());
+		le.has(e) && r(pe());
 	}), []), n;
 }
 //#endregion
 //#region src/styles.ts
 var Y = "safelight-crop", X = {
-	panel: `${Y}-panel`,
 	grid: `${Y}-grid`,
-	custom: `${Y}-custom`,
 	colon: `${Y}-colon`,
 	customButton: `${Y}-custom-button`,
-	guides: `${Y}-guides`,
-	guidesHeader: `${Y}-guides-header`,
 	canvas: `${Y}-canvas`,
 	layer: `${Y}-layer`,
 	dim: `${Y}-dim`,
@@ -618,49 +619,45 @@ var Y = "safelight-crop", X = {
 	readout: `${Y}-readout`,
 	photoGrid: `${Y}-photo-grid`
 };
-function ve(e) {
+function ye(e) {
 	return `
-:where(.${X.panel} > :not(:last-child)) { margin-block: 0 0.5rem; }
 :where(.${X.grid}) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
-:where(.${X.custom}) { display: flex; align-items: center; gap: 0.25rem; }
-:where(.${X.colon}) { font-size: 11px; color: ${e.textMuted}; }
+:where(.${X.colon}) { font-size: ${e.textSm}; color: ${e.textMuted}; }
 :where(.${X.customButton}) { min-width: 0; flex: 1 1 0%; }
-:where(.${X.guides} > :not(:last-child)) { margin-block: 0 0.25rem; }
-:where(.${X.guidesHeader}) { font-size: 10px; color: ${e.textMuted}; }
 :where(.${X.canvas}) { position: absolute; inset: 0; touch-action: none; }
 :where(.${X.layer}) { pointer-events: none; position: absolute; inset: 0; }
+/* Translucent so the cropped-out image stays visible, darkened, rather than hidden. */
 :where(.${X.dim}) { fill: rgba(0, 0, 0, 0.55); }
 :where(.${X.box}) { pointer-events: none; position: absolute; border: 1px solid rgba(255, 255, 255, 0.8); }
 :where(.${X.handle}) { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; transform: translate(-50%, -50%); border-radius: 0.125rem; border: 1px solid rgba(0, 0, 0, 0.4); background: #fff; }
 :where(.${X.readout}) { pointer-events: none; position: absolute; border-radius: 0.25rem; background: rgba(0, 0, 0, 0.75); padding: 0.125rem 0.375rem; font-size: 11px; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
 :where(.${X.photoGrid}) { pointer-events: none; position: absolute; overflow: hidden; }
-html.sl-larger-text .${X.guidesHeader} { font-size: 12px !important; }
 `;
 }
 //#endregion
 //#region src/CropBox.tsx
-var ye = "<path d=\"M9 18A9 9 0 0 1 18 9\"/><path d=\"M6 15L9 18L12 15\"/><path d=\"M15 6L18 9L15 12\"/>", be = {
+var be = "<path d=\"M9 18A9 9 0 0 1 18 9\"/><path d=\"M6 15L9 18L12 15\"/><path d=\"M15 6L18 9L15 12\"/>", xe = {
 	id: "crop-rotate",
-	image: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="3">${ye}</g><g stroke="#111" stroke-width="1.4">${ye}</g></g></svg>`,
+	image: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="3">${be}</g><g stroke="#111" stroke-width="1.4">${be}</g></g></svg>`,
 	hotspotX: 12,
 	hotspotY: 12,
 	fallback: "grab"
-}, Z = (e) => t.cursors.resolve(e), Q = .04, xe = 12, Se = (e, t, n) => Math.min(n, Math.max(t, e)), $ = (e) => String(Math.round(e * 100) / 100), Ce = (e, t, n, r) => `M${$(e)} ${$(t)}H${$(n)}V${$(r)}H${$(e)}Z`, we = 6, Te = (e) => Math.round(e * 100) / 100, Ee = (e, t, n) => {
+}, Z = (e) => t.cursors.resolve(e), Q = .04, Se = 12, Ce = (e, t, n) => Math.min(n, Math.max(t, e)), $ = (e) => String(Math.round(e * 100) / 100), we = (e, t, n, r) => `M${$(e)} ${$(t)}H${$(n)}V${$(r)}H${$(e)}Z`, Te = 6, Ee = (e) => Math.round(e * 100) / 100, De = (e, t, n) => {
 	let r = Math.atan2(n, t) * 180 / Math.PI;
 	for (; r > 45;) r -= 90;
 	for (; r < -45;) r += 90;
-	return Te(Se(e + r, -45, 45));
-}, De = (e) => J() === "right" ? e.button === 2 : e.button === 0 && (e.ctrlKey || e.metaKey), Oe = (e, t, n, r, i, a) => {
+	return Ee(Ce(e + r, -45, 45));
+}, Oe = (e) => J() === "right" ? e.button === 2 : e.button === 0 && (e.ctrlKey || e.metaKey), ke = (e, t, n, r, i, a) => {
 	let o = (Math.atan2(a - t, i - e) - Math.atan2(r - t, n - e)) * 180 / Math.PI;
 	return o > 180 && (o -= 360), o <= -180 && (o += 360), o;
-}, ke = (e) => `${(-e).toFixed(1)}°`, Ae = 14, je = (e, t, n) => {
+}, Ae = (e) => `${(-e).toFixed(1)}°`, je = 14, Me = (e, t, n) => {
 	let r = e > n.x + n.w / 2, i = t > n.y + n.h / 2;
 	return {
-		left: r ? e - Ae : e + Ae,
-		top: i ? t - Ae : t + Ae,
+		left: r ? e - je : e + je,
+		top: i ? t - je : t + je,
 		transform: r || i ? `translate(${r ? "-100%" : "0"}, ${i ? "-100%" : "0"})` : void 0
 	};
-}, Me = (e) => {
+}, Ne = (e) => {
 	switch (e) {
 		case "move": return Z("crop-move");
 		case "nw":
@@ -671,11 +668,11 @@ var ye = "<path d=\"M9 18A9 9 0 0 1 18 9\"/><path d=\"M6 15L9 18L12 15\"/><path 
 		case "s": return Z("crop-resize-ns");
 		case "e":
 		case "w": return Z("crop-resize-ew");
-		case "rotate": return Z(be.id);
+		case "rotate": return Z(xe.id);
 		default: return Z("crosshair");
 	}
 };
-function Ne({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, straightenDeg: l, aspect: u, imageAspect: d, constrain: f, guide: p, guideFlip: m, grid: h, onChange: g, onCommit: _, onLevel: v, onTurn: y, onTurnEnd: x }) {
+function Pe({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, straightenDeg: l, aspect: u, imageAspect: d, constrain: f, guide: p, guideFlip: m, grid: h, onChange: g, onCommit: _, onLevel: v, onTurn: y, onTurnEnd: x }) {
 	let S = e.useRef(null), [C, w] = e.useState(null), [T, E] = e.useState(null), [D, O] = e.useState(null), k = e.useId(), A = (e) => t.develop.framePoint(e.currentTarget, e.clientX, e.clientY), j = u > 0 ? u / d : 0, M = u > 0 ? 1 / (u * d) : 0, N = (e, t) => ({
 		x: n.x + (e - a.x) / a.width * n.w,
 		y: n.y + (t - a.y) / a.height * n.h
@@ -684,7 +681,7 @@ function Ne({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 		i(s, 1, 0),
 		i(s, 1, 1),
 		i(s, 0, 1)
-	].map((e) => N(e.x, e.y)), ee = Math.min(B[0].x, B[1].x, B[2].x, B[3].x), V = Math.max(B[0].x, B[1].x, B[2].x, B[3].x), te = `${Ce(ee, Math.min(B[0].y, B[1].y, B[2].y, B[3].y), V, Math.max(B[0].y, B[1].y, B[2].y, B[3].y))}${Ce(I, L, I + R, L + z)}`, ne = B.map((e) => `${$(e.x)},${$(e.y)}`).join(" "), re = `safelight-crop-dim-${k.replace(/:/g, "")}`, H = [
+	].map((e) => N(e.x, e.y)), V = Math.min(B[0].x, B[1].x, B[2].x, B[3].x), H = Math.max(B[0].x, B[1].x, B[2].x, B[3].x), ee = `${we(V, Math.min(B[0].y, B[1].y, B[2].y, B[3].y), H, Math.max(B[0].y, B[1].y, B[2].y, B[3].y))}${we(I, L, I + R, L + z)}`, te = B.map((e) => `${$(e.x)},${$(e.y)}`).join(" "), ne = `safelight-crop-dim-${k.replace(/:/g, "")}`, re = [
 		{
 			id: "nw",
 			x: I,
@@ -705,7 +702,7 @@ function Ne({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 			x: I,
 			y: L + z
 		}
-	], ie = [
+	], U = [
 		{
 			id: "n",
 			x: I + R / 2,
@@ -726,20 +723,20 @@ function Ne({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 			x: I,
 			y: L + z / 2
 		}
-	], U = [...H, ...ie], ae = (e, t) => {
-		for (let n of U) if (Math.abs(e - n.x) <= xe && Math.abs(t - n.y) <= xe) return n.id;
+	], ie = [...re, ...U], ae = (e, t) => {
+		for (let n of ie) if (Math.abs(e - n.x) <= Se && Math.abs(t - n.y) <= Se) return n.id;
 		return e >= I && e <= I + R && t >= L && t <= L + z ? "move" : "rotate";
 	}, oe = (e, t, n) => {
-		let r = Te(Se(e.startDeg - Oe(e.cx, e.cy, e.sx, e.sy, t, n), -45, 45));
+		let r = Ee(Ce(e.startDeg - ke(e.cx, e.cy, e.sx, e.sy, t, n), -45, 45));
 		E({
 			x: t,
 			y: n,
 			deg: r
 		}), r !== e.deg && (e.deg = r, e.turned = !0, y(r, e.startCrop));
-	}, W = (e) => {
+	}, se = (e) => {
 		E(null), e.turned && x();
-	}, G = (e) => {
-		let t = De(e);
+	}, W = (e) => {
+		let t = Oe(e);
 		if (e.button !== 0 && !t) return;
 		let { x: n, y: i } = A(e);
 		if (e.currentTarget.setPointerCapture(e.pointerId), t) {
@@ -780,7 +777,7 @@ function Ne({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 			sx: n,
 			sy: i
 		};
-	}, se = (e) => {
+	}, G = (e) => {
 		let t = S.current;
 		if (!t) {
 			let { x: t, y: n } = A(e);
@@ -800,31 +797,31 @@ function Ne({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 			oe(t, r, i);
 			return;
 		}
-		let l = (r - t.sx) / n.w * a.width, u = (i - t.sy) / n.h * a.height, p = Pe(t.mode, t.startCrop, l, u, j, M);
-		p = f ? b(t.startCrop, p, t.mode, o, s, d, j > 0, c) : Ie(p, a), g(p);
-	}, K = (e) => {
+		let l = (r - t.sx) / n.w * a.width, u = (i - t.sy) / n.h * a.height, p = Fe(t.mode, t.startCrop, l, u, j, M);
+		p = f ? b(t.startCrop, p, t.mode, o, s, d, j > 0, c) : Le(p, a), g(p);
+	}, ce = (e) => {
 		let t = S.current;
 		if (S.current = null, t) {
 			if (t.mode === "level") {
 				let { x: n, y: r } = A(e), i = n - t.sx, a = r - t.sy;
-				w(null), Math.abs(i) + Math.abs(a) > we && v(Ee(l, i, a));
+				w(null), Math.abs(i) + Math.abs(a) > Te && v(De(l, i, a));
 			} else if (t.mode === "rotate") {
 				let { x: n, y: r } = A(e);
-				oe(t, n, r), W(t);
+				oe(t, n, r), se(t);
 			} else _();
 		}
-	}, ce = () => {
+	}, K = () => {
 		let e = S.current;
-		S.current = null, e && (e.mode === "level" ? w(null) : e.mode === "rotate" ? W(e) : _());
+		S.current = null, e && (e.mode === "level" ? w(null) : e.mode === "rotate" ? se(e) : _());
 	};
 	return /* @__PURE__ */ e.createElement("div", {
 		className: X.canvas,
-		style: { cursor: Me(D) },
-		onPointerDown: G,
-		onPointerMove: se,
-		onPointerUp: K,
-		onPointerCancel: ce,
-		onLostPointerCapture: ce,
+		style: { cursor: Ne(D) },
+		onPointerDown: W,
+		onPointerMove: G,
+		onPointerUp: ce,
+		onPointerCancel: K,
+		onLostPointerCapture: K,
 		onContextMenu: (e) => {
 			J() === "right" && e.preventDefault();
 		},
@@ -836,11 +833,11 @@ function Ne({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 		className: X.layer,
 		width: "100%",
 		height: "100%"
-	}, /* @__PURE__ */ e.createElement("clipPath", { id: re }, /* @__PURE__ */ e.createElement("polygon", { points: ne })), /* @__PURE__ */ e.createElement("path", {
+	}, /* @__PURE__ */ e.createElement("clipPath", { id: ne }, /* @__PURE__ */ e.createElement("polygon", { points: te })), /* @__PURE__ */ e.createElement("path", {
 		className: X.dim,
-		d: te,
+		d: ee,
 		fillRule: "evenodd",
-		clipPath: `url(#${re})`
+		clipPath: `url(#${ne})`
 	})), /* @__PURE__ */ e.createElement("div", {
 		className: X.box,
 		style: {
@@ -849,13 +846,13 @@ function Ne({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 			width: R,
 			height: z
 		}
-	}, /* @__PURE__ */ e.createElement(Fe, {
+	}, /* @__PURE__ */ e.createElement(Ie, {
 		guide: T ? "grid" : p,
 		flip: T ? 0 : m,
 		grid: h,
 		w: R,
 		h: z
-	})), U.map((t) => /* @__PURE__ */ e.createElement("div", {
+	})), ie.map((t) => /* @__PURE__ */ e.createElement("div", {
 		key: t.id,
 		"data-handle": t.id,
 		className: X.handle,
@@ -874,15 +871,15 @@ function Ne({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 		y2: C.y + C.dy,
 		stroke: "#4aa3ff",
 		strokeWidth: 1.5
-	})), C && Math.abs(C.dx) + Math.abs(C.dy) > we && /* @__PURE__ */ e.createElement("div", {
+	})), C && Math.abs(C.dx) + Math.abs(C.dy) > Te && /* @__PURE__ */ e.createElement("div", {
 		className: X.readout,
-		style: je(C.x + C.dx, C.y + C.dy, n)
-	}, ke(Ee(l, C.dx, C.dy))), T && /* @__PURE__ */ e.createElement("div", {
+		style: Me(C.x + C.dx, C.y + C.dy, n)
+	}, Ae(De(l, C.dx, C.dy))), T && /* @__PURE__ */ e.createElement("div", {
 		className: X.readout,
-		style: je(T.x, T.y, n)
-	}, ke(T.deg)));
+		style: Me(T.x, T.y, n)
+	}, Ae(T.deg)));
 }
-function Pe(e, t, n, r, i, a) {
+function Fe(e, t, n, r, i, a) {
 	let o = t.x, s = t.y, c = t.width, l = t.height;
 	if (e === "move") o += n, s += r;
 	else if (i > 0 && e.length === 2) {
@@ -899,9 +896,9 @@ function Pe(e, t, n, r, i, a) {
 		height: l
 	};
 }
-function Fe({ guide: t, flip: n, grid: r, w: i, h: a }) {
+function Ie({ guide: t, flip: n, grid: r, w: i, h: a }) {
 	if (i <= 1 || a <= 1) return null;
-	let { lines: o, paths: s } = A(t, i, a, r.size), c = t === "grid" ? ge(r) : "rgba(255,255,255,0.4)", l = n === 1 ? `translate(${i} 0) scale(-1 1)` : n === 2 ? `translate(0 ${a}) scale(1 -1)` : n === 3 ? `translate(${i} ${a}) scale(-1 -1)` : void 0;
+	let { lines: o, paths: s } = j(t, i, a, r.size), c = t === "grid" ? _e(r) : "rgba(255,255,255,0.4)", l = n === 1 ? `translate(${i} 0) scale(-1 1)` : n === 2 ? `translate(0 ${a}) scale(1 -1)` : n === 3 ? `translate(${i} ${a}) scale(-1 -1)` : void 0;
 	return /* @__PURE__ */ e.createElement("svg", {
 		className: X.layer,
 		width: i,
@@ -922,7 +919,7 @@ function Fe({ guide: t, flip: n, grid: r, w: i, h: a }) {
 		strokeWidth: 1
 	}))));
 }
-function Ie(e, t) {
+function Le(e, t) {
 	let n = Math.min(e.width, t.width), r = Math.min(e.height, t.height);
 	return {
 		x: Math.min(Math.max(e.x, t.x), t.x + t.width - n),
@@ -933,12 +930,12 @@ function Ie(e, t) {
 }
 //#endregion
 //#region src/CropCanvas.tsx
-var Le = (e) => ({
+var Re = (e) => ({
 	...e,
-	crop: m(d(e.straighten, e.transform, U()))
+	crop: m(d(e.straighten, e.transform, ae()))
 });
-function Re({ rect: n }) {
-	let r = t.stores.useDevelopStore, i = r((e) => e.params.crop), a = r((e) => e.params.straighten), o = r((e) => e.params.transform), s = r((e) => e.setParam), c = r((e) => e.commitEdit), l = r((e) => !!e.bypassedPanels["core.crop"] || !!e.bypassedPanels["core.transform"]), { region: f, imageAspect: p } = t.develop.useDevelopOverlay(), { guide: h, guideFlip: g } = B(), { constrain: _, aspect: v } = ie(), y = _e(), b = u(a, o, p), x = d(a, o, p), C = f ?? m(x), w = e.useRef(null), T = e.useRef(null), E = (e) => {
+function ze({ rect: n }) {
+	let r = t.stores.useDevelopStore, i = r((e) => e.params.crop), a = r((e) => e.params.straighten), o = r((e) => e.params.transform), s = r((e) => e.setParam), c = r((e) => e.commitEdit), l = r((e) => !!e.bypassedPanels["core.crop"] || !!e.bypassedPanels["core.transform"]), { region: f, imageAspect: p } = t.develop.useDevelopOverlay(), { guide: h, guideFlip: g } = V(), { constrain: _, aspect: v } = ie(), y = ve(), b = u(a, o, p), x = d(a, o, p), C = f ?? m(x), w = e.useRef(null), T = e.useRef(null), E = (e) => {
 		w.current = e, T.current ??= requestAnimationFrame(() => {
 			T.current = null;
 			let e = w.current;
@@ -951,7 +948,7 @@ function Re({ rect: n }) {
 	};
 	return e.useEffect(() => () => {
 		T.current != null && cancelAnimationFrame(T.current), w.current = null;
-	}, []), l ? null : /* @__PURE__ */ e.createElement(Ne, {
+	}, []), l ? null : /* @__PURE__ */ e.createElement(Pe, {
 		rect: n,
 		crop: i,
 		viewCrop: C,
@@ -980,16 +977,11 @@ function Re({ rect: n }) {
 		}
 	});
 }
-var ze = {
-	overlay: Re,
+var Be = {
+	overlay: ze,
 	zoomable: !1,
-	viewParams: Le,
-	onEscape: () => F(!1)
-}, Be = {
-	x: 0,
-	y: 0,
-	width: 1,
-	height: 1
+	viewParams: Re,
+	onEscape: () => I(!1)
 }, Ve = [
 	{
 		label: "Free",
@@ -1017,92 +1009,93 @@ var ze = {
 	}
 ];
 function He() {
-	let { Panel: n, Slider: r } = t.components, { Button: i, NumberInput: a, Toggle: o } = t.ui, s = t.stores.useDevelopStore, { cropping: c, guide: l } = B(), { constrain: d, aspect: f } = ie(), m = ue(), h = _e(), g = s((e) => e.params.straighten), _ = s((e) => e.params.transform), v = s((e) => e.params.crop), y = s((e) => e.setParam), b = s((e) => e.commitEdit), x = ae(), w = t.develop.useCanvasToolHeld();
+	let { Panel: n, Slider: r } = t.components, { Button: i, NumberInput: a, Row: o, Section: s, Stack: c, Toggle: l } = t.ui, d = t.stores.useDevelopStore, { cropping: f, guide: m } = V(), { constrain: h, aspect: g } = ie(), _ = de(), v = ve(), y = d((e) => e.params.straighten), b = d((e) => e.params.transform), x = d((e) => e.params.crop), T = d((e) => e.setParam), D = d((e) => e.commitEdit), O = oe(), k = t.develop.useCanvasToolHeld();
 	e.useEffect(() => {
-		c && !w && F(!1);
-	}, [c, w]);
-	let E = e.useRef(null), [D, O] = e.useState(16), [k, A] = e.useState(10), j = D > 0 && k > 0 ? D / k : 0, M = (e) => {
-		if (F(!0), e === 0) {
-			H({ aspect: 0 });
+		f && !k && I(!1);
+	}, [f, k]);
+	let A = e.useRef(null), [j, M] = e.useState(16), [N, P] = e.useState(10), F = j > 0 && N > 0 ? j / N : 0, R = (e) => {
+		if (I(!0), e === 0) {
+			U({ aspect: 0 });
 			return;
 		}
-		let t = e === -1 ? x : e;
-		H({ aspect: e === -1 ? -1 : t });
-		let n = p(t, x);
-		d && (n = S(n, u(g, _, x))), y("crop", n), b("Crop");
-	}, N = (e) => e === 0 ? f === 0 : e === -1 ? f === -1 : f > 0 && Math.abs(f - e) < 1e-4, P = () => {
-		H({ aspect: -1 }), y("crop", { ...Be }), y("straighten", 0), b("Crop reset");
-	}, L = /* @__PURE__ */ e.createElement(r, {
+		let t = e === -1 ? O : e;
+		U({ aspect: e === -1 ? -1 : t });
+		let n = p(t, O);
+		h && (n = S(n, u(y, b, O))), T("crop", n), D("Crop");
+	}, z = (e) => e === 0 ? g === 0 : e === -1 ? g === -1 : g > 0 && Math.abs(g - e) < 1e-4, B = () => {
+		U({ aspect: -1 }), T("crop", { ...C }), T("straighten", 0), D("Crop reset");
+	}, H = /* @__PURE__ */ e.createElement(r, {
 		label: "Grid size",
-		value: h.size,
-		min: T.min,
-		max: T.max,
+		value: v.size,
+		min: E.min,
+		max: E.max,
 		step: 1,
-		defaultValue: T.initial,
-		onChange: he
+		defaultValue: E.initial,
+		onChange: ge
 	});
 	return /* @__PURE__ */ e.createElement(n, {
 		title: "Crop & Straighten",
 		defaultOpen: !1
-	}, /* @__PURE__ */ e.createElement("div", { className: X.panel }, /* @__PURE__ */ e.createElement(i, {
+	}, /* @__PURE__ */ e.createElement(c, { gap: 8 }, /* @__PURE__ */ e.createElement(i, {
 		full: !0,
-		active: c,
-		"aria-pressed": c,
-		title: `Drag the edges or corners to crop · ${m === "right" ? "Right-drag" : "Ctrl-drag"} across a line to level`,
-		onClick: () => F(!c)
-	}, c ? "Done" : "Crop"), c && /* @__PURE__ */ e.createElement(e.Fragment, null, /* @__PURE__ */ e.createElement("div", { className: X.grid }, Ve.map((t) => /* @__PURE__ */ e.createElement(i, {
+		active: f,
+		"aria-pressed": f,
+		title: `Drag the edges or corners to crop · ${_ === "right" ? "Right-drag" : "Ctrl-drag"} across a line to level`,
+		onClick: () => I(!f)
+	}, f ? "Done" : "Crop"), f && /* @__PURE__ */ e.createElement(e.Fragment, null, /* @__PURE__ */ e.createElement("div", { className: X.grid }, Ve.map((t) => /* @__PURE__ */ e.createElement(i, {
 		key: t.label,
 		size: "sm",
-		active: N(t.ratio),
-		onClick: () => M(t.ratio)
-	}, t.label))), /* @__PURE__ */ e.createElement("div", { className: X.custom }, /* @__PURE__ */ e.createElement(a, {
+		active: z(t.ratio),
+		onClick: () => R(t.ratio)
+	}, t.label))), /* @__PURE__ */ e.createElement(o, { gap: 4 }, /* @__PURE__ */ e.createElement(a, {
 		min: 1,
 		width: "3rem",
 		"aria-label": "Custom ratio width",
-		value: D,
-		onChange: O
+		value: j,
+		onChange: M
 	}), /* @__PURE__ */ e.createElement("span", { className: X.colon }, ":"), /* @__PURE__ */ e.createElement(a, {
 		min: 1,
 		width: "3rem",
 		"aria-label": "Custom ratio height",
-		value: k,
-		onChange: A
+		value: N,
+		onChange: P
 	}), /* @__PURE__ */ e.createElement(i, {
 		size: "sm",
-		disabled: j <= 0,
-		active: j > 0 && N(j),
-		onClick: () => M(j),
+		disabled: F <= 0,
+		active: F > 0 && z(F),
+		onClick: () => R(F),
 		className: X.customButton
 	}, "Custom"))), /* @__PURE__ */ e.createElement(r, {
 		label: "Straighten",
-		value: -g,
+		value: Math.round(-y * 10) / 10,
 		min: -45,
 		max: 45,
 		step: .1,
 		onChange: (e) => {
-			let t = -e;
-			y("straighten", t), d && (E.current ||= v, y("crop", S(E.current, u(t, _, x))));
+			let t = -Math.min(45, Math.max(-45, e));
+			T("straighten", t), h && (A.current ||= x, T("crop", S(A.current, u(t, b, O))));
 		},
 		onCommit: () => {
-			E.current = null, b("Straighten");
+			A.current = null, D("Straighten");
 		}
-	}), c && /* @__PURE__ */ e.createElement("div", { className: X.guides }, /* @__PURE__ */ e.createElement("div", { className: X.guidesHeader }, "Overlay"), /* @__PURE__ */ e.createElement("div", { className: X.grid }, C.map((t) => /* @__PURE__ */ e.createElement(i, {
+	}), f && /* @__PURE__ */ e.createElement(s, { title: "Overlay" }, /* @__PURE__ */ e.createElement("div", { className: X.grid }, w.map((t) => /* @__PURE__ */ e.createElement(i, {
 		key: t.id,
 		size: "sm",
-		active: l === t.id,
+		active: m === t.id,
 		title: "O cycles · Shift+O flips",
-		onClick: () => I(t.id)
-	}, t.label))), l === "grid" && L), /* @__PURE__ */ e.createElement(o, {
+		onClick: () => L(t.id)
+	}, t.label))), m === "grid" && H), /* @__PURE__ */ e.createElement(l, {
 		label: "Constrain to image",
-		checked: d,
-		onChange: (e) => H({ constrain: e })
-	}), !c && /* @__PURE__ */ e.createElement("div", { title: "A grid over the photo, for checking horizons, verticals and lens distortion. Its shortcut is under Preferences ▸ Shortcuts." }, /* @__PURE__ */ e.createElement(o, {
+		checked: h,
+		onChange: (e) => U({ constrain: e })
+	}), !f && /* @__PURE__ */ e.createElement(l, {
 		label: "Show grid",
-		checked: h.show,
-		onChange: pe
-	})), !c && h.show && L, /* @__PURE__ */ e.createElement(i, {
+		title: "A grid over the photo, for checking horizons, verticals and lens distortion. Its shortcut is under Preferences ▸ Shortcuts.",
+		checked: v.show,
+		onChange: me
+	}), !f && v.show && H, /* @__PURE__ */ e.createElement(i, {
 		full: !0,
-		onClick: P
+		onClick: B
 	}, "Reset crop")));
 }
 //#endregion
@@ -1117,9 +1110,9 @@ function We(e, t, n, r) {
 	return i;
 }
 function Ge() {
-	let { rect: n, imageRect: r } = t.develop.useDevelopOverlay(), { cropping: i } = B(), a = _e();
+	let { rect: n, imageRect: r } = t.develop.useDevelopOverlay(), { cropping: i } = V(), a = ve();
 	if (!a.show || i || !n || !r) return null;
-	let o = ge(a), s = We(r.x - n.x, r.w, a.size, n.w), c = We(r.y - n.y, r.h, a.size, n.h);
+	let o = _e(a), s = We(r.x - n.x, r.w, a.size, n.w), c = We(r.y - n.y, r.h, a.size, n.h);
 	return /* @__PURE__ */ e.createElement("svg", {
 		className: X.photoGrid,
 		style: {
@@ -1250,10 +1243,10 @@ function Xe(e) {
 //#region src/index.tsx
 var Ze = "core.crop", Qe = "safelight.crop.styles", $e = 3, et = null;
 function tt(e) {
-	n(e), ee(), ne(), le(), e.registerStylesheet({
+	n(e), H(), ne(), ue(), e.registerStylesheet({
 		id: Qe,
-		css: ve(e.ui.tokens)
-	}), e.registerCursor(be), e.registerSlot({
+		css: ye(e.ui.tokens)
+	}), e.registerCursor(xe), e.registerSlot({
 		id: Ue,
 		slot: "develop-canvas-overlay",
 		component: Ge
@@ -1270,34 +1263,34 @@ function tt(e) {
 		},
 		modules: ["develop"],
 		onReset: () => {
-			H({ aspect: 0 }), e.stores.useDevelopStore.getState().resetParams(["crop", "straighten"], "Reset Crop & Straighten");
+			U({ aspect: -1 }), e.stores.useDevelopStore.getState().resetParams(["crop", "straighten"], "Reset Crop & Straighten");
 		}
-	}), et?.(), et = z(() => e.develop.setCanvasTool(P().cropping ? ze : null));
+	}), et?.(), et = B(() => e.develop.setCanvasTool(F().cropping ? Be : null));
 	let t = (e) => () => {
-		P().cropping && e();
+		F().cropping && e();
 	};
 	e.registerKeybinding({
 		id: "crop.cycleGuide",
 		label: "Cycle crop guide",
 		category: "Develop",
 		defaultCombo: "O",
-		handler: t(L)
+		handler: t(R)
 	}), e.registerKeybinding({
 		id: "crop.flipGuide",
 		label: "Flip crop guide",
 		category: "Develop",
 		defaultCombo: "Shift+O",
-		handler: t(R)
+		handler: t(z)
 	}), e.registerKeybinding({
 		id: "crop.toggleGrid",
 		label: "Show grid",
 		category: "Develop",
 		defaultCombo: "Ctrl+Alt+O",
-		handler: me
+		handler: he
 	});
 }
 function nt() {
-	et?.(), et = null, ee();
+	et?.(), et = null, H();
 }
 //#endregion
 export { $e as LINE, Ze as PANEL_ID, Qe as STYLESHEET_ID, tt as activate, nt as deactivate };

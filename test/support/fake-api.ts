@@ -1,4 +1,5 @@
-// A stand-in Safelight API over real React and zustand. The develop store holds
+// A stand-in Safelight API over real React and zustand. It has only what this
+// extension uses: reading any other member throws, naming it. The develop store holds
 // the crop, straighten and transform the way core's does and records every
 // write; the catalogue store holds the open photo's stored size; the canvas
 // tool, slots, cursors and the shared variables are kept as core would keep
@@ -9,40 +10,106 @@
 // switch), and a Button marks itself active the way core's fills.
 
 import * as React from "react";
-import { create } from "zustand";
+import { create, type StoreApi, type UseBoundStore } from "zustand";
 import type {
   ButtonProps,
   CanvasTool,
-  CatalogStoreState,
+  CatalogPhoto,
+  CatalogState,
   CursorContribution,
   DevelopOverlayState,
   DevelopParams,
-  DevelopStoreState,
+  DevelopState,
   KeyActionContribution,
   NumberInputProps,
   PanelContribution,
   PanelProps,
   ProcessingStageContribution,
+  RowProps,
   SafelightAPI,
+  SectionProps,
   SettingsContribution,
   SliderProps,
   SlotContribution,
-  StoreApi,
+  StackProps,
   StylesheetContribution,
   ToggleProps,
-  UiTokens,
+  UITokens,
   VariableSnapshot,
 } from "../../src/safelight";
 import { DEFAULT_CROP, DEFAULT_TRANSFORM } from "../../src/defaults";
+
+/** The develop params this extension reads and writes. */
+export type HeldParams = Pick<DevelopParams, "crop" | "straighten" | "transform">;
+
+interface FakeDevelop {
+  /** Holds only HeldParams, behind paramsOf. */
+  params: DevelopParams;
+  /** Holds only width and height, behind sourceSizeOf. */
+  sourceSize: DevelopState["sourceSize"];
+  bypassedPanels: DevelopState["bypassedPanels"];
+  setParam: DevelopState["setParam"];
+  commitEdit: DevelopState["commitEdit"];
+  resetParams: DevelopState["resetParams"];
+}
+
+interface FakeCatalog {
+  /** Each holds only id, width and height, behind photoOf. */
+  photos: CatalogPhoto[];
+  activePhotoId: string | null;
+}
+
+type FakeOverlay = Pick<DevelopOverlayState, "rect" | "imageRect" | "region" | "imageAspect">;
+
+type FakeStore<T> = UseBoundStore<StoreApi<T>>;
+
+/** A fake of `T` from the members a test needs: reading any other member
+ *  throws, naming it. `T` is assignable to `Partial<T>`, so the assertion
+ *  narrows rather than converts. */
+export function fake<T extends object>(members: Partial<T>, path: string): T {
+  return new Proxy(members, {
+    get(obj, key, receiver) {
+      if (typeof key === "symbol" || key === "then" || key === "toJSON" || key === "$$typeof") return Reflect.get(obj, key, receiver);
+      if (!(key in obj)) throw new Error(`The fake API has no ${path}.${key}. Add it to test/support/fake-api.ts.`);
+      return Reflect.get(obj, key, receiver);
+    },
+  }) as T;
+}
+
+/** The decoded source's size: reading any other field throws. */
+export function sourceSizeOf(width: number, height: number): DevelopState["sourceSize"] {
+  return fake<DevelopState["sourceSize"]>({ width, height }, "develop sourceSize");
+}
+
+/** A catalogue photo holding only its id and stored size. */
+export function photoOf(id: string, width: number, height: number): CatalogPhoto {
+  return fake<CatalogPhoto>({ id, width, height }, "catalog photo");
+}
+
+/** Develop params holding only `held`: reading any other field throws. */
+export function paramsOf(held: HeldParams): DevelopParams {
+  return fake<DevelopParams>(held, "develop params");
+}
+
+/** A store as the extension sees it: the fake's state behind the strict proxy,
+ *  so reading a member the fake lacks throws. */
+function storeOf<Full extends object, Held extends Partial<Full>>(store: FakeStore<Held>, path: string): FakeStore<Full> {
+  const view = (s: Held) => fake<Full>(s, path);
+  return fake<FakeStore<Full>>(
+    Object.assign(<U>(selector: (s: Full) => U): U => store((s) => selector(view(s))), {
+      getState: () => view(store.getState()),
+      subscribe: (listener: (state: Full, prev: Full) => void) => store.subscribe((s, prev) => listener(view(s), view(prev))),
+    }),
+    `${path} store`,
+  );
+}
 
 export type DevelopCall =
   | { setParam: keyof DevelopParams; value: unknown }
   | { commitEdit: string }
   | { resetParams: (keyof DevelopParams)[]; label: string };
 
-export const TOKENS: UiTokens = {
-  textMuted: "var(--color-text-muted)",
-};
+export const TOKENS: UITokens = fake<UITokens>({ textMuted: "var(--color-text-muted)", textSm: "var(--sl-text-sm)" }, "api.ui.tokens");
 
 /** Core's default cursor tokens the crop box uses, as CSS. */
 const CURSORS: Record<string, string> = {
@@ -54,13 +121,13 @@ const CURSORS: Record<string, string> = {
   crosshair: "crosshair",
 };
 
-export const PARAMS: DevelopParams = { crop: { ...DEFAULT_CROP }, straighten: 0, transform: { ...DEFAULT_TRANSFORM } };
+export const PARAMS: HeldParams = { crop: { ...DEFAULT_CROP }, straighten: 0, transform: { ...DEFAULT_TRANSFORM } };
 
 export interface Rig {
   api: SafelightAPI;
-  develop: StoreApi<DevelopStoreState>;
-  catalog: StoreApi<CatalogStoreState>;
-  overlay: StoreApi<DevelopOverlayState>;
+  develop: FakeStore<FakeDevelop>;
+  catalog: FakeStore<FakeCatalog>;
+  overlay: FakeStore<FakeOverlay>;
   calls: DevelopCall[];
   panels: PanelContribution[];
   stages: ProcessingStageContribution[];
@@ -98,7 +165,7 @@ function NumberInput({ value, onChange, width, style, ...rest }: NumberInputProp
   });
 }
 
-function Toggle({ checked, onChange, label, ariaLabel }: ToggleProps) {
+function Toggle({ checked, onChange, label, ariaLabel, title }: ToggleProps) {
   return React.createElement(
     "button",
     {
@@ -106,14 +173,27 @@ function Toggle({ checked, onChange, label, ariaLabel }: ToggleProps) {
       role: "switch",
       "aria-checked": checked,
       "aria-label": ariaLabel ?? (typeof label === "string" ? label : undefined),
+      title,
       onClick: () => onChange(!checked),
     },
     label,
   );
 }
 
+function Section({ title, right, children }: SectionProps) {
+  return React.createElement("div", { "data-section": "" }, React.createElement("span", null, title), right, children);
+}
+
+function Stack({ children }: StackProps) {
+  return React.createElement("div", null, children);
+}
+
+function Row({ children }: RowProps) {
+  return React.createElement("div", null, children);
+}
+
 export function fakeApi({
-  params = {} as Partial<DevelopParams>,
+  params = {} as Partial<HeldParams>,
   source = { width: 0, height: 0 },
   photo = { width: 6000, height: 4000 },
 } = {}): Rig {
@@ -138,27 +218,27 @@ export function fakeApi({
   let nextSlider = 0;
   let frameZoom = 1;
 
-  const develop: StoreApi<DevelopStoreState> = create<DevelopStoreState>()((set) => ({
-    params: { ...PARAMS, ...params },
-    sourceSize: source,
+  const develop: FakeStore<FakeDevelop> = create<FakeDevelop>()((set) => ({
+    params: paramsOf({ ...PARAMS, ...params }),
+    sourceSize: sourceSizeOf(source.width, source.height),
     bypassedPanels: {},
     setParam: (key, value) => {
       calls.push({ setParam: key, value });
-      set((s) => ({ params: { ...s.params, [key]: value } }));
+      set((s) => ({ params: paramsOf({ ...s.params, [key]: value }) }));
     },
     commitEdit: async (label) => {
       calls.push({ commitEdit: label });
     },
     resetParams: async (keys, label) => {
       calls.push({ resetParams: keys, label });
-      set({ params: { ...PARAMS } });
+      set({ params: paramsOf({ ...PARAMS }) });
     },
   }));
-  const catalog: StoreApi<CatalogStoreState> = create<CatalogStoreState>()(() => ({
-    photos: [{ id: "p", ...photo }],
+  const catalog: FakeStore<FakeCatalog> = create<FakeCatalog>()(() => ({
+    photos: [photoOf("p", photo.width, photo.height)],
     activePhotoId: "p",
   }));
-  const overlay: StoreApi<DevelopOverlayState> = create<DevelopOverlayState>()(() => ({
+  const overlay: FakeStore<FakeOverlay> = create<FakeOverlay>()(() => ({
     rect: null,
     imageRect: null,
     region: null,
@@ -175,69 +255,99 @@ export function fakeApi({
     return React.createElement("div", { "data-slider": id }, `${props.label} ${props.value}`);
   }
 
-  const snapshot = <T>(name: string): VariableSnapshot<T> => ({ name, value: variables.get(name) as T });
+  const writer = { extension: "safelight.crop", window: "main" };
+  let revision = 0;
+  const snapshot = <T>(name: string): VariableSnapshot<T> => ({
+    name,
+    value: variables.get(name) as T,
+    revision: { n: revision, window: writer.window },
+    writer,
+    registeredBy: writer,
+  });
 
-  const api: SafelightAPI = {
-    version: 1,
-    extensionId: "safelight.crop",
-    react: React,
-    registerPanel: (c) => void panels.push(c),
-    registerProcessingStage: (c) => void stages.push(c),
-    registerStylesheet: (c) => void stylesheets.push(c),
-    registerKeybinding: (c) => void keys.push(c),
-    registerSettings: (c) => void settingsSections.push(c),
-    registerSlot: (c) => void slots.push(c),
-    registerCursor: (c) => void cursors.push(c),
-    settings: {
-      get: <T>(key: string, fallback: T) => (stored.has(key) ? (stored.get(key) as T) : fallback),
-      set: setSetting,
-      onChange: (cb) => {
-        settingListeners.add(cb);
-        return () => void settingListeners.delete(cb);
-      },
+  const api = fake<SafelightAPI>(
+    {
+      version: 1,
+      extensionId: "safelight.crop",
+      react: React,
+      registerPanel: (c) => void panels.push(c),
+      registerProcessingStage: (c) => void stages.push(c),
+      registerStylesheet: (c) => void stylesheets.push(c),
+      registerKeybinding: (c) => void keys.push(c),
+      registerSettings: (c) => void settingsSections.push(c),
+      registerSlot: (c) => void slots.push(c),
+      registerCursor: (c) => void cursors.push(c),
+      settings: fake<SafelightAPI["settings"]>(
+        {
+          get: <T>(key: string, fallback: T) => (stored.has(key) ? (stored.get(key) as T) : fallback),
+          set: setSetting,
+          onChange: (cb) => {
+            settingListeners.add(cb);
+            return () => void settingListeners.delete(cb);
+          },
+        },
+        "api.settings",
+      ),
+      components: fake<SafelightAPI["components"]>({ Panel, Slider }, "api.components"),
+      stores: fake<SafelightAPI["stores"]>(
+        {
+          useDevelopStore: storeOf<DevelopState, FakeDevelop>(develop, "develop state"),
+          useCatalogStore: storeOf<CatalogState, FakeCatalog>(catalog, "catalog state"),
+        },
+        "api.stores",
+      ),
+      develop: fake<SafelightAPI["develop"]>(
+        {
+          useDevelopOverlay: () => fake<DevelopOverlayState>(overlay(), "develop overlay"),
+          setCanvasTool: (t) => {
+            if (t) tool.setState({ tool: t, mine: true });
+            else if (tool.getState().mine) tool.setState({ tool: null, mine: false });
+          },
+          useCanvasToolHeld: () => tool((s) => s.mine),
+          framePoint: (el, clientX, clientY) => {
+            const r = el.getBoundingClientRect();
+            return { x: (clientX - r.left) / frameZoom, y: (clientY - r.top) / frameZoom };
+          },
+        },
+        "api.develop",
+      ),
+      cursors: fake<SafelightAPI["cursors"]>(
+        {
+          resolve: (token) => {
+            const own = cursors.find((c) => c.id === token);
+            if (own) return `url("${own.id}.svg") ${own.hotspotX ?? 0} ${own.hotspotY ?? 0}, ${own.fallback ?? "auto"}`;
+            return CURSORS[token] ?? "default";
+          },
+        },
+        "api.cursors",
+      ),
+      variables: fake<SafelightAPI["variables"]>(
+        {
+          register: (name, init) => {
+            if (!variables.has(name)) variables.set(name, init.initial);
+            return snapshot(name);
+          },
+          get: (name) => (variables.has(name) ? snapshot(name) : undefined),
+          subscribe: (name, listener) => {
+            const set = listeners.get(name) ?? new Set();
+            listeners.set(name, set);
+            set.add(listener as (s: VariableSnapshot<unknown>) => void);
+            if (variables.has(name)) listener(snapshot(name));
+            return () => void set.delete(listener as (s: VariableSnapshot<unknown>) => void);
+          },
+          update: (name, fn) => {
+            variables.set(name, fn(variables.get(name) as never));
+            revision += 1;
+            for (const l of listeners.get(name) ?? []) l(snapshot(name));
+            return { ok: true, revision: { n: revision, window: writer.window } };
+          },
+        },
+        "api.variables",
+      ),
+      ui: fake<SafelightAPI["ui"]>({ tokens: TOKENS, Button, NumberInput, Toggle, Section, Stack, Row }, "api.ui"),
     },
-    components: { Panel, Slider },
-    stores: { useDevelopStore: develop, useCatalogStore: catalog },
-    develop: {
-      useDevelopOverlay: () => overlay(),
-      setCanvasTool: (t) => {
-        if (t) tool.setState({ tool: t, mine: true });
-        else if (tool.getState().mine) tool.setState({ tool: null, mine: false });
-      },
-      useCanvasToolHeld: () => tool((s) => s.mine),
-      framePoint: (el, clientX, clientY) => {
-        const r = el.getBoundingClientRect();
-        return { x: (clientX - r.left) / frameZoom, y: (clientY - r.top) / frameZoom };
-      },
-    },
-    cursors: {
-      resolve: (token) => {
-        const own = cursors.find((c) => c.id === token);
-        if (own) return `url("${own.id}.svg") ${own.hotspotX ?? 0} ${own.hotspotY ?? 0}, ${own.fallback ?? "auto"}`;
-        return CURSORS[token] ?? "default";
-      },
-    },
-    variables: {
-      register: (name, init) => {
-        if (!variables.has(name)) variables.set(name, init.initial);
-        return snapshot(name);
-      },
-      get: (name) => (variables.has(name) ? snapshot(name) : undefined),
-      subscribe: (name, listener) => {
-        const set = listeners.get(name) ?? new Set();
-        listeners.set(name, set);
-        set.add(listener as (s: VariableSnapshot<unknown>) => void);
-        if (variables.has(name)) listener(snapshot(name));
-        return () => void set.delete(listener as (s: VariableSnapshot<unknown>) => void);
-      },
-      update: (name, fn) => {
-        variables.set(name, fn(variables.get(name) as never));
-        for (const l of listeners.get(name) ?? []) l(snapshot(name));
-        return { ok: true };
-      },
-    },
-    ui: { tokens: TOKENS, Button, NumberInput, Toggle },
-  };
+    "api",
+  );
 
   return {
     api,

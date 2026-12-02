@@ -8,8 +8,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LINE, PANEL_ID, STYLESHEET_ID, activate, deactivate } from "../src/index";
 import { React, initRuntime } from "../src/rt";
-import type { CropRect, Line, ProcessingStageContribution } from "../src/safelight";
-import { STAGE_ID, geometryStage, inverseParts } from "../src/stages";
+import type { CropRect, ProcessingStageContribution } from "../src/safelight";
+import { STAGE_ID, geometryStage, inverseParts, type Line } from "../src/stages";
 import { CropPanel } from "../src/CropPanel";
 import { CROP_TOOL, CropCanvas, viewParams } from "../src/CropCanvas";
 import { CROP_GUIDES, guideShapes } from "../src/crop-guides";
@@ -18,7 +18,7 @@ import { buildForwardTransform, buildInverseTransform, mat3Apply, mat3Mul, type 
 import { DEFAULT_CROP, DEFAULT_TRANSFORM } from "../src/defaults";
 import { GRID_SIZE, LEVEL_WITH, OPTIONS, cropMode, cropOptions, registerOptions, resetCropMode, setCropOptions } from "../src/state";
 import manifest from "../safelight.json";
-import { fakeApi, type Rig } from "./support/fake-api";
+import { fakeApi, paramsOf, photoOf, sourceSizeOf, type Rig } from "./support/fake-api";
 
 /** The app's hash of this stage's text (src/rendering/webgl/essential-stages.test.ts). */
 const LINE_HASH = "8b75ed903282d975542d751c938d58afdd762ce26463af4ab2f48ada743acc31";
@@ -70,7 +70,7 @@ describe("geometryStage", () => {
 
   it("binds the crop as the region", () => {
     const crop = { x: 0.1, y: 0.2, width: 0.5, height: 0.6 };
-    const values = geometryStage(3).derive!({ crop, straighten: 0, transform: DEFAULT_TRANSFORM }, { settings: (_k, f) => f });
+    const values = geometryStage(3).derive!(paramsOf({ crop, straighten: 0, transform: DEFAULT_TRANSFORM }), { settings: (_k, f) => f });
     expect(values.uCrop).toEqual([0.1, 0.2, 0.5, 0.6]);
   });
 
@@ -107,10 +107,16 @@ describe("activate", () => {
     expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
   });
 
-  it("resets the crop and straighten as one step, and frees the aspect", () => {
+  it("resets the crop and straighten as one step, and puts the aspect back to Original", () => {
+    act(() => setCropOptions({ aspect: 0 }));
     rig.panels[0].onReset?.();
     expect(rig.calls).toEqual([{ resetParams: ["crop", "straighten"], label: "Reset Crop & Straighten" }]);
-    expect(cropOptions().aspect).toBe(0);
+    expect(cropOptions().aspect).toBe(-1);
+  });
+
+  it("sizes the custom ratio's colon from the theme's small text, so Larger text reaches it", () => {
+    const css = rig.stylesheets[0].css;
+    expect(css).toMatch(/\.safelight-crop-colon\)\s*\{[^}]*font-size: var\(--sl-text-sm\)/);
   });
 
   it("registers the level-line gesture as a setting, Ctrl-drag by default", () => {
@@ -184,9 +190,9 @@ describe("crop mode", () => {
   });
 
   it("draws the whole transformed image past the crop, for the image's aspect", () => {
-    const p = { crop: { x: 0.2, y: 0.2, width: 0.5, height: 0.5 }, straighten: 4, transform: DEFAULT_TRANSFORM };
+    const p = paramsOf({ crop: { x: 0.2, y: 0.2, width: 0.5, height: 0.5 }, straighten: 4, transform: DEFAULT_TRANSFORM });
     expect(viewParams(p).crop).toEqual(transformedViewCrop(buildForwardTransform(4, DEFAULT_TRANSFORM, 1.5)));
-    rig.develop.setState({ sourceSize: { width: 4000, height: 6000 } });
+    rig.develop.setState({ sourceSize: sourceSizeOf(4000, 6000) });
     expect(viewParams(p).crop).toEqual(transformedViewCrop(buildForwardTransform(4, DEFAULT_TRANSFORM, 4000 / 6000)));
     expect(viewParams(p).straighten).toBe(4);
   });
@@ -255,10 +261,10 @@ describe("the panel's aspects", () => {
   it("sizes for the open photo, across its first frame, a switch and a rotate", () => {
     choose("1:1");
     expect(crop()).toMatchObject({ width: 4000 / 6000, height: 1 });
-    act(() => rig.catalog.setState({ photos: [{ id: "p", width: 4000, height: 6000 }] }));
+    act(() => rig.catalog.setState({ photos: [photoOf("p", 4000, 6000)] }));
     fireEvent.click(screen.getByRole("button", { name: "1:1" }));
     expect(crop()).toMatchObject({ width: 1, height: 4000 / 6000 });
-    act(() => rig.develop.setState({ sourceSize: { width: 6000, height: 4000 } }));
+    act(() => rig.develop.setState({ sourceSize: sourceSizeOf(6000, 4000) }));
     fireEvent.click(screen.getByRole("button", { name: "1:1" }));
     expect(crop()).toMatchObject({ width: 4000 / 6000, height: 1 });
   });
@@ -287,6 +293,18 @@ describe("straightening from the panel", () => {
     expect(crop()).toEqual(fitCropToImage(DEFAULT_CROP, buildInverseTransform(0, DEFAULT_TRANSFORM, 1.5)));
     act(() => straighten.onCommit?.());
     expect(rig.calls.at(-1)).toEqual({ commitEdit: "Straighten" });
+  });
+
+  // Core's Slider lets a typed value past its range; the README promises 45°.
+  it.each([
+    [60, -45],
+    [-60, 45],
+  ])("holds a typed %d to the slider's range", (typed, stored) => {
+    const view = render(<CropPanel />);
+    const [straighten] = rig.sliders(view.container);
+    act(() => straighten.onChange(typed));
+    expect(rig.develop.getState().params.straighten).toBe(stored);
+    expect(crop()).toEqual(fitCropToImage(DEFAULT_CROP, buildInverseTransform(stored, DEFAULT_TRANSFORM, 1.5)));
   });
 
   it("leaves the crop alone unconstrained", () => {
@@ -426,6 +444,15 @@ describe("the level line", () => {
     expect(straightened()).toEqual([2.86]);
     expect(rig.calls).toContainEqual({ commitEdit: "Straighten" });
     expect(screen.queryByText("-2.9°")).toBeNull();
+  });
+
+  it("shows the levelled angle in the panel to the slider's tenth, as the readout does", () => {
+    render(<CropPanel />);
+    const overlay = mount();
+    draw(overlay, { button: 0, ctrlKey: true });
+    fireEvent.pointerUp(overlay, { pointerId: 1, clientX: 300, clientY: 210 });
+    expect(straightened()).toEqual([2.86]);
+    expect(screen.getByText("Straighten -2.9")).toBeTruthy();
   });
 
   it("adds the line's tilt to the straighten already there, in the readout too", () => {

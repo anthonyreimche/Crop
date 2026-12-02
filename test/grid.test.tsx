@@ -96,6 +96,13 @@ describe("the grid size", () => {
     expect(labels(view.container)).toEqual(["Straighten"]);
   });
 
+  it("heads the guides with the kit's Overlay section", () => {
+    render(<CropPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Crop" }));
+    const section = screen.getByText("Overlay").closest("[data-section]");
+    expect(section?.contains(screen.getByRole("button", { name: "Thirds" }))).toBe(true);
+  });
+
   it("redraws the box's grid live as the slider moves, and keeps the size in the settings", () => {
     const panel = render(<CropPanel />);
     fireEvent.click(screen.getByRole("button", { name: "Crop" }));
@@ -134,6 +141,15 @@ describe("Show grid", () => {
     expect(labels(view.container)).toEqual(["Straighten", "Grid size"]);
     act(() => gridSlider(view.container).onChange(12));
     expect(setting(GRID_SIZE)).toBe(12);
+  });
+
+  it("explains itself in the switch's own tooltip", () => {
+    render(<CropPanel />);
+    const box = screen.getByRole("switch", { name: "Show grid" });
+    expect(box.getAttribute("title")).toBe(
+      "A grid over the photo, for checking horizons, verticals and lens distortion. Its shortcut is under Preferences ▸ Shortcuts.",
+    );
+    expect(box.parentElement?.getAttribute("title")).toBeNull();
   });
 
   it("leaves crop mode to the Overlay guides", () => {

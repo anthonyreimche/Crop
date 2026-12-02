@@ -12,7 +12,7 @@ import type { CropRect } from "./safelight";
 import { computeCropForAspect, fitCropToImage } from "./crop-maths";
 import { buildInverseTransform } from "./transform";
 import { CROP_GUIDES, GRID_SIZES } from "./crop-guides";
-import { DEFAULT_CROP } from "./defaults";
+import { DEFAULT_CROP, STRAIGHTEN_MAX } from "./defaults";
 import {
   setCropOptions,
   setCropping,
@@ -41,7 +41,7 @@ export const ASPECTS: { label: string; ratio: number }[] = [
 
 export function CropPanel() {
   const { Panel, Slider } = api.components;
-  const { Button, NumberInput, Toggle } = api.ui;
+  const { Button, NumberInput, Row, Section, Stack, Toggle } = api.ui;
   const useDevelopStore = api.stores.useDevelopStore;
   const { cropping, guide } = useCropMode();
   const { constrain, aspect: cropAspect } = useCropOptions();
@@ -64,7 +64,6 @@ export function CropPanel() {
   // (rather than the live, shrinking crop) lets rotating back un-crop outward.
   const baseCrop = React.useRef<CropRect | null>(null);
 
-  // Custom ratio entry (width : height).
   const [customW, setCustomW] = React.useState(16);
   const [customH, setCustomH] = React.useState(10);
   const customRatio = customW > 0 && customH > 0 ? customW / customH : 0;
@@ -119,7 +118,7 @@ export function CropPanel() {
 
   return (
     <Panel title="Crop & Straighten" defaultOpen={false}>
-      <div className={cls.panel}>
+      <Stack gap={8}>
         <Button
           full
           active={cropping}
@@ -140,8 +139,7 @@ export function CropPanel() {
               ))}
             </div>
 
-            {/* Custom ratio: width : height, applied like any preset. */}
-            <div className={cls.custom}>
+            <Row gap={4}>
               <NumberInput min={1} width="3rem" aria-label="Custom ratio width" value={customW} onChange={setCustomW} />
               <span className={cls.colon}>:</span>
               <NumberInput min={1} width="3rem" aria-label="Custom ratio height" value={customH} onChange={setCustomH} />
@@ -154,7 +152,7 @@ export function CropPanel() {
               >
                 Custom
               </Button>
-            </div>
+            </Row>
           </>
         )}
 
@@ -162,12 +160,13 @@ export function CropPanel() {
           label="Straighten"
           // Displayed value is negated so dragging rotates the intuitive way;
           // the stored `straighten` (and leveling) keep their sign convention.
-          value={-straighten}
-          min={-45}
-          max={45}
+          value={Math.round(-straighten * 10) / 10}
+          min={-STRAIGHTEN_MAX}
+          max={STRAIGHTEN_MAX}
           step={0.1}
           onChange={(v) => {
-            const s = -v;
+            // Core's Slider lets a typed value past min/max.
+            const s = -Math.min(STRAIGHTEN_MAX, Math.max(-STRAIGHTEN_MAX, v));
             setParam("straighten", s);
             if (constrain) {
               if (!baseCrop.current) baseCrop.current = crop;
@@ -181,8 +180,7 @@ export function CropPanel() {
         />
 
         {cropping && (
-          <div className={cls.guides}>
-            <div className={cls.guidesHeader}>Overlay</div>
+          <Section title="Overlay">
             <div className={cls.grid}>
               {CROP_GUIDES.map((g) => (
                 <Button key={g.id} size="sm" active={guide === g.id} title="O cycles · Shift+O flips" onClick={() => setGuide(g.id)}>
@@ -191,22 +189,25 @@ export function CropPanel() {
               ))}
             </div>
             {guide === "grid" && gridSize}
-          </div>
+          </Section>
         )}
 
         <Toggle label="Constrain to image" checked={constrain} onChange={(on) => setCropOptions({ constrain: on })} />
 
         {!cropping && (
-          <div title="A grid over the photo, for checking horizons, verticals and lens distortion. Its shortcut is under Preferences ▸ Shortcuts.">
-            <Toggle label="Show grid" checked={grid.show} onChange={setShowGrid} />
-          </div>
+          <Toggle
+            label="Show grid"
+            title="A grid over the photo, for checking horizons, verticals and lens distortion. Its shortcut is under Preferences ▸ Shortcuts."
+            checked={grid.show}
+            onChange={setShowGrid}
+          />
         )}
         {!cropping && grid.show && gridSize}
 
         <Button full onClick={resetCrop}>
           Reset crop
         </Button>
-      </div>
+      </Stack>
     </Panel>
   );
 }

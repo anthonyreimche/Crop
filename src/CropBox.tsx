@@ -13,6 +13,7 @@ import { React, api } from "./rt";
 import type { CropRect, CursorContribution } from "./safelight";
 import { constrainCropToImage, type LensDistort } from "./crop-maths";
 import { mat3Apply, type Mat3 } from "./transform";
+import { STRAIGHTEN_MAX } from "./defaults";
 import { guideShapes, type CropGuide } from "./crop-guides";
 import { gridStroke, levelWith, type GridOptions } from "./state";
 import { cls } from "./styles";
@@ -60,8 +61,6 @@ type Handle =
 
 const MIN = 0.04; // smallest crop, normalized to image
 const HIT = 12; // px hit radius for handles
-// The dim is translucent (styles.ts) so the cropped-out image stays visible,
-// darkened, rather than hidden behind a solid panel.
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
@@ -76,8 +75,7 @@ const rectPath = (l: number, t: number, r: number, b: number) =>
 // A shorter line is a click, not a line to level to.
 const MIN_LINE = 6;
 
-/** An angle to a hundredth of a degree, as the Straighten slider's value field
- *  fits it; 0.005° is under a pixel across an 8000 px photo. */
+/** An angle stored to a hundredth of a degree; 0.005° is under a pixel across an 8000 px photo. */
 const hundredth = (deg: number) => Math.round(deg * 100) / 100;
 
 /** The straighten that brings a line drawn (dx, dy) level: its tilt, reduced
@@ -86,7 +84,7 @@ const levelFor = (straightenDeg: number, dx: number, dy: number) => {
   let residual = (Math.atan2(dy, dx) * 180) / Math.PI;
   while (residual > 45) residual -= 90;
   while (residual < -45) residual += 90;
-  return hundredth(clamp(straightenDeg + residual, -45, 45));
+  return hundredth(clamp(straightenDeg + residual, -STRAIGHTEN_MAX, STRAIGHTEN_MAX));
 };
 
 /** Whether this pointer starts a level line, under the gesture setting. */
@@ -224,9 +222,6 @@ export function CropBox({
   // normalized crop.w/crop.h terms, so a drag can flip the lock automatically.
   const normRatioFlip = aspect > 0 ? 1 / (aspect * imageAspect) : 0;
 
-  // "O" cycles the composition guide and Shift+O flips it, as rebindable
-  // shortcuts (index.tsx).
-
   // straightened-frame point -> frame (screen) coords
   const toScreen = (px: number, py: number) => ({
     x: rect.x + ((px - viewCrop.x) / viewCrop.width) * rect.w,
@@ -292,7 +287,7 @@ export function CropBox({
 
   const turnTo = (d: TurnDrag, px: number, py: number) => {
     // Clockwise on screen turns the photo clockwise: the straighten falls.
-    const deg = hundredth(clamp(d.startDeg - sweepAbout(d.cx, d.cy, d.sx, d.sy, px, py), -45, 45));
+    const deg = hundredth(clamp(d.startDeg - sweepAbout(d.cx, d.cy, d.sx, d.sy, px, py), -STRAIGHTEN_MAX, STRAIGHTEN_MAX));
     setTurn({ x: px, y: py, deg });
     if (deg === d.deg) return;
     d.deg = deg;
@@ -633,7 +628,6 @@ function GuideSvg({
   );
 }
 
-// Keep the crop within the visible view region.
 function clampToBounds(c: CropRect, vc: CropRect): CropRect {
   const w = Math.min(c.width, vc.width);
   const h = Math.min(c.height, vc.height);
