@@ -118,6 +118,7 @@ const CURSORS: Record<string, string> = {
   "crop-resize-nesw": "nesw-resize",
   "crop-resize-ns": "ns-resize",
   "crop-resize-ew": "ew-resize",
+  "crop-rotate": 'url("core-rotate.svg") 12 12, grab',
   crosshair: "crosshair",
 };
 

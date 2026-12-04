@@ -10,32 +10,13 @@
 
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { React, api } from "./rt";
-import type { CropRect, CursorContribution } from "./safelight";
+import type { CropRect } from "./safelight";
 import { constrainCropToImage, type LensDistort } from "./crop-maths";
 import { mat3Apply, type Mat3 } from "./transform";
 import { STRAIGHTEN_MAX } from "./defaults";
 import { guideShapes, type CropGuide } from "./crop-guides";
 import { gridStroke, levelWith, type GridOptions } from "./state";
 import { cls } from "./styles";
-
-// A quarter arc with an arrowhead at each end, drawn twice (a white halo under
-// a dark core) like core's colour picker, so it reads over any photo.
-const ROTATE_ART = '<path d="M9 18A9 9 0 0 1 18 9"/><path d="M6 15L9 18L12 15"/><path d="M15 6L18 9L15 12"/>';
-
-/** The cursor outside the crop box, where a drag turns the photo. Named in
- *  the vocabulary of core's crop cursors, so a cursor theme can restyle it. */
-export const ROTATE_CURSOR: CursorContribution = {
-  id: "crop-rotate",
-  image:
-    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' +
-    '<g fill="none" stroke-linecap="round" stroke-linejoin="round">' +
-    `<g stroke="#fff" stroke-width="3">${ROTATE_ART}</g>` +
-    `<g stroke="#111" stroke-width="1.4">${ROTATE_ART}</g>` +
-    "</g></svg>",
-  hotspotX: 12,
-  hotspotY: 12,
-  fallback: "grab",
-};
 
 const resolveCursorCss = (token: string) => api.cursors.resolve(token);
 
@@ -154,8 +135,9 @@ const cursorFor = (h: Handle | null): string => {
     case "e":
     case "w":
       return resolveCursorCss("crop-resize-ew");
+    // Core's turning cursor, from Safelight 3.2.9, which a cursor theme restyles.
     case "rotate":
-      return resolveCursorCss(ROTATE_CURSOR.id);
+      return resolveCursorCss("crop-rotate");
     default:
       return resolveCursorCss("crosshair");
   }

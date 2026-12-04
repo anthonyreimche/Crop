@@ -8,7 +8,6 @@
 // was core's built-in `core.crop` until Safelight 3.2.0 and keeps that panel
 // id, so saved layouts keep it where it was.
 
-import { ROTATE_CURSOR } from "./CropBox";
 import { CROP_TOOL } from "./CropCanvas";
 import { CropPanel } from "./CropPanel";
 import { GRID_SLOT, GridOverlay } from "./GridOverlay";
@@ -42,7 +41,6 @@ export function activate(host: SafelightAPI): void {
   registerOptions();
   registerPreferences();
   host.registerStylesheet({ id: STYLESHEET_ID, css: cropCss(host.ui.tokens) });
-  host.registerCursor(ROTATE_CURSOR);
   host.registerSlot({ id: GRID_SLOT, slot: "develop-canvas-overlay", component: GridOverlay });
   host.registerProcessingStage(geometryStage(LINE));
   host.registerPanel({

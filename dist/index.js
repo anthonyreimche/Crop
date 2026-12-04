@@ -636,28 +636,22 @@ function ye(e) {
 }
 //#endregion
 //#region src/CropBox.tsx
-var be = "<path d=\"M9 18A9 9 0 0 1 18 9\"/><path d=\"M6 15L9 18L12 15\"/><path d=\"M15 6L18 9L15 12\"/>", xe = {
-	id: "crop-rotate",
-	image: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="3">${be}</g><g stroke="#111" stroke-width="1.4">${be}</g></g></svg>`,
-	hotspotX: 12,
-	hotspotY: 12,
-	fallback: "grab"
-}, Z = (e) => t.cursors.resolve(e), Q = .04, Se = 12, Ce = (e, t, n) => Math.min(n, Math.max(t, e)), $ = (e) => String(Math.round(e * 100) / 100), we = (e, t, n, r) => `M${$(e)} ${$(t)}H${$(n)}V${$(r)}H${$(e)}Z`, Te = 6, Ee = (e) => Math.round(e * 100) / 100, De = (e, t, n) => {
+var Z = (e) => t.cursors.resolve(e), Q = .04, be = 12, xe = (e, t, n) => Math.min(n, Math.max(t, e)), $ = (e) => String(Math.round(e * 100) / 100), Se = (e, t, n, r) => `M${$(e)} ${$(t)}H${$(n)}V${$(r)}H${$(e)}Z`, Ce = 6, we = (e) => Math.round(e * 100) / 100, Te = (e, t, n) => {
 	let r = Math.atan2(n, t) * 180 / Math.PI;
 	for (; r > 45;) r -= 90;
 	for (; r < -45;) r += 90;
-	return Ee(Ce(e + r, -45, 45));
-}, Oe = (e) => J() === "right" ? e.button === 2 : e.button === 0 && (e.ctrlKey || e.metaKey), ke = (e, t, n, r, i, a) => {
+	return we(xe(e + r, -45, 45));
+}, Ee = (e) => J() === "right" ? e.button === 2 : e.button === 0 && (e.ctrlKey || e.metaKey), De = (e, t, n, r, i, a) => {
 	let o = (Math.atan2(a - t, i - e) - Math.atan2(r - t, n - e)) * 180 / Math.PI;
 	return o > 180 && (o -= 360), o <= -180 && (o += 360), o;
-}, Ae = (e) => `${(-e).toFixed(1)}°`, je = 14, Me = (e, t, n) => {
+}, Oe = (e) => `${(-e).toFixed(1)}°`, ke = 14, Ae = (e, t, n) => {
 	let r = e > n.x + n.w / 2, i = t > n.y + n.h / 2;
 	return {
-		left: r ? e - je : e + je,
-		top: i ? t - je : t + je,
+		left: r ? e - ke : e + ke,
+		top: i ? t - ke : t + ke,
 		transform: r || i ? `translate(${r ? "-100%" : "0"}, ${i ? "-100%" : "0"})` : void 0
 	};
-}, Ne = (e) => {
+}, je = (e) => {
 	switch (e) {
 		case "move": return Z("crop-move");
 		case "nw":
@@ -668,11 +662,11 @@ var be = "<path d=\"M9 18A9 9 0 0 1 18 9\"/><path d=\"M6 15L9 18L12 15\"/><path 
 		case "s": return Z("crop-resize-ns");
 		case "e":
 		case "w": return Z("crop-resize-ew");
-		case "rotate": return Z(xe.id);
+		case "rotate": return Z("crop-rotate");
 		default: return Z("crosshair");
 	}
 };
-function Pe({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, straightenDeg: l, aspect: u, imageAspect: d, constrain: f, guide: p, guideFlip: m, grid: h, onChange: g, onCommit: _, onLevel: v, onTurn: y, onTurnEnd: x }) {
+function Me({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, straightenDeg: l, aspect: u, imageAspect: d, constrain: f, guide: p, guideFlip: m, grid: h, onChange: g, onCommit: _, onLevel: v, onTurn: y, onTurnEnd: x }) {
 	let S = e.useRef(null), [C, w] = e.useState(null), [T, E] = e.useState(null), [D, O] = e.useState(null), k = e.useId(), A = (e) => t.develop.framePoint(e.currentTarget, e.clientX, e.clientY), j = u > 0 ? u / d : 0, M = u > 0 ? 1 / (u * d) : 0, N = (e, t) => ({
 		x: n.x + (e - a.x) / a.width * n.w,
 		y: n.y + (t - a.y) / a.height * n.h
@@ -681,7 +675,7 @@ function Pe({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 		i(s, 1, 0),
 		i(s, 1, 1),
 		i(s, 0, 1)
-	].map((e) => N(e.x, e.y)), V = Math.min(B[0].x, B[1].x, B[2].x, B[3].x), H = Math.max(B[0].x, B[1].x, B[2].x, B[3].x), ee = `${we(V, Math.min(B[0].y, B[1].y, B[2].y, B[3].y), H, Math.max(B[0].y, B[1].y, B[2].y, B[3].y))}${we(I, L, I + R, L + z)}`, te = B.map((e) => `${$(e.x)},${$(e.y)}`).join(" "), ne = `safelight-crop-dim-${k.replace(/:/g, "")}`, re = [
+	].map((e) => N(e.x, e.y)), V = Math.min(B[0].x, B[1].x, B[2].x, B[3].x), H = Math.max(B[0].x, B[1].x, B[2].x, B[3].x), ee = `${Se(V, Math.min(B[0].y, B[1].y, B[2].y, B[3].y), H, Math.max(B[0].y, B[1].y, B[2].y, B[3].y))}${Se(I, L, I + R, L + z)}`, te = B.map((e) => `${$(e.x)},${$(e.y)}`).join(" "), ne = `safelight-crop-dim-${k.replace(/:/g, "")}`, re = [
 		{
 			id: "nw",
 			x: I,
@@ -724,10 +718,10 @@ function Pe({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 			y: L + z / 2
 		}
 	], ie = [...re, ...U], ae = (e, t) => {
-		for (let n of ie) if (Math.abs(e - n.x) <= Se && Math.abs(t - n.y) <= Se) return n.id;
+		for (let n of ie) if (Math.abs(e - n.x) <= be && Math.abs(t - n.y) <= be) return n.id;
 		return e >= I && e <= I + R && t >= L && t <= L + z ? "move" : "rotate";
 	}, oe = (e, t, n) => {
-		let r = Ee(Ce(e.startDeg - ke(e.cx, e.cy, e.sx, e.sy, t, n), -45, 45));
+		let r = we(xe(e.startDeg - De(e.cx, e.cy, e.sx, e.sy, t, n), -45, 45));
 		E({
 			x: t,
 			y: n,
@@ -736,7 +730,7 @@ function Pe({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 	}, se = (e) => {
 		E(null), e.turned && x();
 	}, W = (e) => {
-		let t = Oe(e);
+		let t = Ee(e);
 		if (e.button !== 0 && !t) return;
 		let { x: n, y: i } = A(e);
 		if (e.currentTarget.setPointerCapture(e.pointerId), t) {
@@ -797,14 +791,14 @@ function Pe({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 			oe(t, r, i);
 			return;
 		}
-		let l = (r - t.sx) / n.w * a.width, u = (i - t.sy) / n.h * a.height, p = Fe(t.mode, t.startCrop, l, u, j, M);
-		p = f ? b(t.startCrop, p, t.mode, o, s, d, j > 0, c) : Le(p, a), g(p);
+		let l = (r - t.sx) / n.w * a.width, u = (i - t.sy) / n.h * a.height, p = Ne(t.mode, t.startCrop, l, u, j, M);
+		p = f ? b(t.startCrop, p, t.mode, o, s, d, j > 0, c) : Fe(p, a), g(p);
 	}, ce = (e) => {
 		let t = S.current;
 		if (S.current = null, t) {
 			if (t.mode === "level") {
 				let { x: n, y: r } = A(e), i = n - t.sx, a = r - t.sy;
-				w(null), Math.abs(i) + Math.abs(a) > Te && v(De(l, i, a));
+				w(null), Math.abs(i) + Math.abs(a) > Ce && v(Te(l, i, a));
 			} else if (t.mode === "rotate") {
 				let { x: n, y: r } = A(e);
 				oe(t, n, r), se(t);
@@ -816,7 +810,7 @@ function Pe({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 	};
 	return /* @__PURE__ */ e.createElement("div", {
 		className: X.canvas,
-		style: { cursor: Ne(D) },
+		style: { cursor: je(D) },
 		onPointerDown: W,
 		onPointerMove: G,
 		onPointerUp: ce,
@@ -846,7 +840,7 @@ function Pe({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 			width: R,
 			height: z
 		}
-	}, /* @__PURE__ */ e.createElement(Ie, {
+	}, /* @__PURE__ */ e.createElement(Pe, {
 		guide: T ? "grid" : p,
 		flip: T ? 0 : m,
 		grid: h,
@@ -871,15 +865,15 @@ function Pe({ rect: n, crop: r, viewCrop: a, inv: o, forward: s, distort: c, str
 		y2: C.y + C.dy,
 		stroke: "#4aa3ff",
 		strokeWidth: 1.5
-	})), C && Math.abs(C.dx) + Math.abs(C.dy) > Te && /* @__PURE__ */ e.createElement("div", {
+	})), C && Math.abs(C.dx) + Math.abs(C.dy) > Ce && /* @__PURE__ */ e.createElement("div", {
 		className: X.readout,
-		style: Me(C.x + C.dx, C.y + C.dy, n)
-	}, Ae(De(l, C.dx, C.dy))), T && /* @__PURE__ */ e.createElement("div", {
+		style: Ae(C.x + C.dx, C.y + C.dy, n)
+	}, Oe(Te(l, C.dx, C.dy))), T && /* @__PURE__ */ e.createElement("div", {
 		className: X.readout,
-		style: Me(T.x, T.y, n)
-	}, Ae(T.deg)));
+		style: Ae(T.x, T.y, n)
+	}, Oe(T.deg)));
 }
-function Fe(e, t, n, r, i, a) {
+function Ne(e, t, n, r, i, a) {
 	let o = t.x, s = t.y, c = t.width, l = t.height;
 	if (e === "move") o += n, s += r;
 	else if (i > 0 && e.length === 2) {
@@ -896,7 +890,7 @@ function Fe(e, t, n, r, i, a) {
 		height: l
 	};
 }
-function Ie({ guide: t, flip: n, grid: r, w: i, h: a }) {
+function Pe({ guide: t, flip: n, grid: r, w: i, h: a }) {
 	if (i <= 1 || a <= 1) return null;
 	let { lines: o, paths: s } = j(t, i, a, r.size), c = t === "grid" ? _e(r) : "rgba(255,255,255,0.4)", l = n === 1 ? `translate(${i} 0) scale(-1 1)` : n === 2 ? `translate(0 ${a}) scale(1 -1)` : n === 3 ? `translate(${i} ${a}) scale(-1 -1)` : void 0;
 	return /* @__PURE__ */ e.createElement("svg", {
@@ -919,7 +913,7 @@ function Ie({ guide: t, flip: n, grid: r, w: i, h: a }) {
 		strokeWidth: 1
 	}))));
 }
-function Le(e, t) {
+function Fe(e, t) {
 	let n = Math.min(e.width, t.width), r = Math.min(e.height, t.height);
 	return {
 		x: Math.min(Math.max(e.x, t.x), t.x + t.width - n),
@@ -930,11 +924,11 @@ function Le(e, t) {
 }
 //#endregion
 //#region src/CropCanvas.tsx
-var Re = (e) => ({
+var Ie = (e) => ({
 	...e,
 	crop: m(d(e.straighten, e.transform, ae()))
 });
-function ze({ rect: n }) {
+function Le({ rect: n }) {
 	let r = t.stores.useDevelopStore, i = r((e) => e.params.crop), a = r((e) => e.params.straighten), o = r((e) => e.params.transform), s = r((e) => e.setParam), c = r((e) => e.commitEdit), l = r((e) => !!e.bypassedPanels["core.crop"] || !!e.bypassedPanels["core.transform"]), { region: f, imageAspect: p } = t.develop.useDevelopOverlay(), { guide: h, guideFlip: g } = V(), { constrain: _, aspect: v } = ie(), y = ve(), b = u(a, o, p), x = d(a, o, p), C = f ?? m(x), w = e.useRef(null), T = e.useRef(null), E = (e) => {
 		w.current = e, T.current ??= requestAnimationFrame(() => {
 			T.current = null;
@@ -948,7 +942,7 @@ function ze({ rect: n }) {
 	};
 	return e.useEffect(() => () => {
 		T.current != null && cancelAnimationFrame(T.current), w.current = null;
-	}, []), l ? null : /* @__PURE__ */ e.createElement(Pe, {
+	}, []), l ? null : /* @__PURE__ */ e.createElement(Me, {
 		rect: n,
 		crop: i,
 		viewCrop: C,
@@ -977,12 +971,12 @@ function ze({ rect: n }) {
 		}
 	});
 }
-var Be = {
-	overlay: ze,
+var Re = {
+	overlay: Le,
 	zoomable: !1,
-	viewParams: Re,
+	viewParams: Ie,
 	onEscape: () => I(!1)
-}, Ve = [
+}, ze = [
 	{
 		label: "Free",
 		ratio: 0
@@ -1008,7 +1002,7 @@ var Be = {
 		ratio: 16 / 9
 	}
 ];
-function He() {
+function Be() {
 	let { Panel: n, Slider: r } = t.components, { Button: i, NumberInput: a, Row: o, Section: s, Stack: c, Toggle: l } = t.ui, d = t.stores.useDevelopStore, { cropping: f, guide: m } = V(), { constrain: h, aspect: g } = ie(), _ = de(), v = ve(), y = d((e) => e.params.straighten), b = d((e) => e.params.transform), x = d((e) => e.params.crop), T = d((e) => e.setParam), D = d((e) => e.commitEdit), O = oe(), k = t.develop.useCanvasToolHeld();
 	e.useEffect(() => {
 		f && !k && I(!1);
@@ -1042,7 +1036,7 @@ function He() {
 		"aria-pressed": f,
 		title: `Drag the edges or corners to crop · ${_ === "right" ? "Right-drag" : "Ctrl-drag"} across a line to level`,
 		onClick: () => I(!f)
-	}, f ? "Done" : "Crop"), f && /* @__PURE__ */ e.createElement(e.Fragment, null, /* @__PURE__ */ e.createElement("div", { className: X.grid }, Ve.map((t) => /* @__PURE__ */ e.createElement(i, {
+	}, f ? "Done" : "Crop"), f && /* @__PURE__ */ e.createElement(e.Fragment, null, /* @__PURE__ */ e.createElement("div", { className: X.grid }, ze.map((t) => /* @__PURE__ */ e.createElement(i, {
 		key: t.label,
 		size: "sm",
 		active: z(t.ratio),
@@ -1100,8 +1094,8 @@ function He() {
 }
 //#endregion
 //#region src/GridOverlay.tsx
-var Ue = "safelight.crop.grid";
-function We(e, t, n, r) {
+var Ve = "safelight.crop.grid";
+function He(e, t, n, r) {
 	let i = [];
 	for (let a = 1; a < n; a++) {
 		let o = e + a / n * t;
@@ -1109,10 +1103,10 @@ function We(e, t, n, r) {
 	}
 	return i;
 }
-function Ge() {
+function Ue() {
 	let { rect: n, imageRect: r } = t.develop.useDevelopOverlay(), { cropping: i } = V(), a = ve();
 	if (!a.show || i || !n || !r) return null;
-	let o = _e(a), s = We(r.x - n.x, r.w, a.size, n.w), c = We(r.y - n.y, r.h, a.size, n.h);
+	let o = _e(a), s = He(r.x - n.x, r.w, a.size, n.w), c = He(r.y - n.y, r.h, a.size, n.h);
 	return /* @__PURE__ */ e.createElement("svg", {
 		className: X.photoGrid,
 		style: {
@@ -1141,7 +1135,7 @@ function Ge() {
 }
 //#endregion
 //#region src/stages.ts
-var Ke = "safelight.crop.geometry", qe = "// The view's point (output, crop coordinates) to source UV: through the crop\n// to the transformed image, then the geometry transform's inverse (straighten,\n// perspective, stretch, scale, offset), which is independent of the crop. vUv\n// already has V flipped, so both are in top-left-origin image space.\nvec2 cropTransformUV(vec2 o) {\n  vec2 p = uCrop.xy + o * uCrop.zw;\n  vec3 q = uInvTransform * vec3(p, 1.0);\n  return q.xy / q.z;\n}", Je = (e, t) => [
+var We = "safelight.crop.geometry", Ge = "// The view's point (output, crop coordinates) to source UV: through the crop\n// to the transformed image, then the geometry transform's inverse (straighten,\n// perspective, stretch, scale, offset), which is independent of the crop. vUv\n// already has V flipped, so both are in top-left-origin image space.\nvec2 cropTransformUV(vec2 o) {\n  vec2 p = uCrop.xy + o * uCrop.zw;\n  vec3 q = uInvTransform * vec3(p, 1.0);\n  return q.xy / q.z;\n}", Ke = (e, t) => [
 	e,
 	0,
 	0,
@@ -1152,7 +1146,7 @@ var Ke = "safelight.crop.geometry", qe = "// The view's point (output, crop coor
 	0,
 	1
 ];
-function Ye(e, t) {
+function qe(e, t) {
 	let n = e * Math.PI / 180, i = [
 		Math.cos(n),
 		-Math.sin(n),
@@ -1163,7 +1157,7 @@ function Ye(e, t) {
 		0,
 		0,
 		1
-	], a = t.perspectiveH / 100 * .6, o = t.perspectiveV / 100 * .6, s = 1.5 ** (t.aspect / 100), c = 2 ** ((t.scale - 100) / 200), l = r(i, Je(t.flipH ? -1 : 1, t.flipV ? -1 : 1));
+	], a = t.perspectiveH / 100 * .6, o = t.perspectiveV / 100 * .6, s = 1.5 ** (t.aspect / 100), c = 2 ** ((t.scale - 100) / 200), l = r(i, Ke(t.flipH ? -1 : 1, t.flipV ? -1 : 1));
 	l = r(l, [
 		1,
 		0,
@@ -1174,7 +1168,7 @@ function Ye(e, t) {
 		-a,
 		-o,
 		1
-	]), l = r(l, Je(1 / s, s)), l = r(l, Je(1 / c, 1 / c));
+	]), l = r(l, Ke(1 / s, s)), l = r(l, Ke(1 / c, 1 / c));
 	let u = [
 		1,
 		0,
@@ -1191,14 +1185,14 @@ function Ye(e, t) {
 		normalized: u
 	};
 }
-function Xe(e) {
+function Je(e) {
 	return {
-		id: Ke,
+		id: We,
 		name: "Crop & Straighten",
 		phase: "geometry",
 		anchor: "geometry",
 		glsl: "",
-		helpers: qe,
+		helpers: Ge,
 		uniforms: [{
 			key: "uCrop",
 			glslType: "vec4",
@@ -1235,25 +1229,25 @@ function Xe(e) {
 				e.crop.width,
 				e.crop.height
 			],
-			uInvTransform: Ye(e.straighten, e.transform)
+			uInvTransform: qe(e.straighten, e.transform)
 		})
 	};
 }
 //#endregion
 //#region src/index.tsx
-var Ze = "core.crop", Qe = "safelight.crop.styles", $e = 3, et = null;
-function tt(e) {
+var Ye = "core.crop", Xe = "safelight.crop.styles", Ze = 3, Qe = null;
+function $e(e) {
 	n(e), H(), ne(), ue(), e.registerStylesheet({
-		id: Qe,
+		id: Xe,
 		css: ye(e.ui.tokens)
-	}), e.registerCursor(xe), e.registerSlot({
-		id: Ue,
+	}), e.registerSlot({
+		id: Ve,
 		slot: "develop-canvas-overlay",
-		component: Ge
-	}), e.registerProcessingStage(Xe(3)), e.registerPanel({
-		id: Ze,
+		component: Ue
+	}), e.registerProcessingStage(Je(3)), e.registerPanel({
+		id: Ye,
 		title: "Crop & Straighten",
-		component: He,
+		component: Be,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -1265,7 +1259,7 @@ function tt(e) {
 		onReset: () => {
 			U({ aspect: -1 }), e.stores.useDevelopStore.getState().resetParams(["crop", "straighten"], "Reset Crop & Straighten");
 		}
-	}), et?.(), et = B(() => e.develop.setCanvasTool(F().cropping ? Be : null));
+	}), Qe?.(), Qe = B(() => e.develop.setCanvasTool(F().cropping ? Re : null));
 	let t = (e) => () => {
 		F().cropping && e();
 	};
@@ -1289,10 +1283,10 @@ function tt(e) {
 		handler: he
 	});
 }
-function nt() {
-	et?.(), et = null, H();
+function et() {
+	Qe?.(), Qe = null, H();
 }
 //#endregion
-export { $e as LINE, Ze as PANEL_ID, Qe as STYLESHEET_ID, tt as activate, nt as deactivate };
+export { Ze as LINE, Ye as PANEL_ID, Xe as STYLESHEET_ID, $e as activate, et as deactivate };
 
 //# sourceMappingURL=index.js.map

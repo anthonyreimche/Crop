@@ -107,6 +107,13 @@ describe("activate", () => {
     expect(rig.stylesheets.map((s) => s.id)).toEqual([STYLESHEET_ID]);
   });
 
+  // Core draws "crop-rotate" from Safelight 3.2.9. Registering it again took
+  // the token from a cursor theme loaded first, with a warning in the console,
+  // or kept the theme's Rotate from showing when Crop loaded first.
+  it("leaves the rotate cursor to core, so a cursor theme can restyle it", () => {
+    expect(rig.cursors).toEqual([]);
+  });
+
   it("resets the crop and straighten as one step, and puts the aspect back to Original", () => {
     act(() => setCropOptions({ aspect: 0 }));
     rig.panels[0].onReset?.();
@@ -564,7 +571,6 @@ describe("turning the photo outside the box", () => {
 
   it("shows the rotate cursor outside the box, and the others where they were", () => {
     const overlay = mount();
-    expect(rig.cursors.map((c) => c.id)).toEqual(["crop-rotate"]);
     fireEvent.pointerMove(overlay, START);
     expect(overlay.style.cursor).toBe(rig.api.cursors.resolve("crop-rotate"));
     fireEvent.pointerMove(overlay, { clientX: 300, clientY: 200 });
