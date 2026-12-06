@@ -7,8 +7,8 @@
 // and the composition guide. Ephemeral: it starts closed, on the thirds, each
 // session, as core's did. The crop's options (constrain to image, aspect lock)
 // live in a shared variable, so the Transform extension refits the crop the
-// way this panel would. The level gesture and the grid are the extension's
-// settings, which persist.
+// way this panel would. The level gesture, the grid and the custom and saved
+// ratios are the extension's settings, which persist.
 
 import { React, api } from "./rt";
 import { GRID_SIZES, nextGuide, type CropGuide } from "./crop-guides";
@@ -211,3 +211,78 @@ export function useGridOptions(): GridOptions {
   );
   return value;
 }
+
+/** A width:height, each a positive number as typed. */
+export interface Ratio {
+  width: number;
+  height: number;
+}
+
+/** A ratio kept in the panel's list. An empty name lists it by its width:height. */
+export interface SavedRatio extends Ratio {
+  name: string;
+}
+
+// The custom ratio's fields and the saved ratios, kept across restarts.
+export const CUSTOM_RATIO = "customRatio";
+export const SAVED_RATIOS = "savedRatios";
+
+const INITIAL_CUSTOM: Ratio = { width: 16, height: 10 };
+
+const positive = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value > 0;
+
+const asRatio = (value: unknown): Ratio | null =>
+  typeof value === "object" && value !== null && "width" in value && "height" in value && positive(value.width) && positive(value.height)
+    ? { width: value.width, height: value.height }
+    : null;
+
+const asSaved = (value: unknown): SavedRatio | null => {
+  const ratio = asRatio(value);
+  if (!ratio || typeof value !== "object" || value === null || !("name" in value) || typeof value.name !== "string") return null;
+  return { name: value.name, ...ratio };
+};
+
+export const ratioText = ({ width, height }: Ratio): string => `${width}:${height}`;
+
+export const savedLabel = (saved: SavedRatio): string => saved.name || ratioText(saved);
+
+export const customRatio = (): Ratio => asRatio(api.settings.get<unknown>(CUSTOM_RATIO, null)) ?? INITIAL_CUSTOM;
+
+export const setCustomRatio = (ratio: Ratio) => api.settings.set(CUSTOM_RATIO, ratio);
+
+export function savedRatios(): SavedRatio[] {
+  const stored = api.settings.get<unknown>(SAVED_RATIOS, []);
+  if (!Array.isArray(stored)) return [];
+  return stored.map(asSaved).filter((s): s is SavedRatio => s !== null);
+}
+
+/** Save `ratio` under `name`, trimmed, in place of any saved ratio listed the same way. */
+export function saveRatio(name: string, ratio: Ratio): void {
+  const next: SavedRatio = { name: name.trim(), width: ratio.width, height: ratio.height };
+  const label = savedLabel(next);
+  api.settings.set(SAVED_RATIOS, [...savedRatios().filter((s) => savedLabel(s) !== label), next]);
+}
+
+export const deleteRatio = (label: string) =>
+  api.settings.set(
+    SAVED_RATIOS,
+    savedRatios().filter((s) => savedLabel(s) !== label),
+  );
+
+/** React hook: a setting read through `read`, following a change from the
+ *  panel or another window. */
+function useSetting<T>(key: string, read: () => T): T {
+  const [value, setValue] = React.useState(read);
+  React.useEffect(
+    () =>
+      api.settings.onChange((changed) => {
+        if (changed === key) setValue(read());
+      }),
+    [key, read],
+  );
+  return value;
+}
+
+export const useCustomRatio = (): Ratio => useSetting(CUSTOM_RATIO, customRatio);
+
+export const useSavedRatios = (): SavedRatio[] => useSetting(SAVED_RATIOS, savedRatios);

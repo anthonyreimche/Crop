@@ -3,8 +3,8 @@
 // attribution-preservation term (GPL v3 §7b) — see LICENSE. This notice must
 // be preserved in derived versions.
 
-// The Develop "Crop & Straighten" panel: Crop / Done, aspect presets and a
-// custom ratio, Straighten, the composition guides, Constrain to image, Show
+// The Develop "Crop & Straighten" panel: Crop / Done, aspect presets, a
+// custom ratio and the saved ones, Straighten, the composition guides, Constrain to image, Show
 // grid and Reset. Until Safelight 3.2.0 it was core's built-in.
 
 import { React, api } from "./rt";
@@ -14,16 +14,23 @@ import { buildInverseTransform } from "./transform";
 import { CROP_GUIDES, GRID_SIZES } from "./crop-guides";
 import { DEFAULT_CROP, STRAIGHTEN_MAX } from "./defaults";
 import {
+  deleteRatio,
+  ratioText,
+  saveRatio,
+  savedLabel,
   setCropOptions,
+  setCustomRatio,
   setCropping,
   setGridSize,
   setGuide,
   setShowGrid,
   useCropMode,
   useCropOptions,
+  useCustomRatio,
   useGridOptions,
   useImageAspect,
   useLevelWith,
+  useSavedRatios,
 } from "./state";
 import { cls } from "./styles";
 
@@ -41,7 +48,7 @@ export const ASPECTS: { label: string; ratio: number }[] = [
 
 export function CropPanel() {
   const { Panel, Slider } = api.components;
-  const { Button, NumberInput, Row, Section, Stack, Toggle } = api.ui;
+  const { Button, NumberInput, Row, Section, Stack, TextInput, Toggle } = api.ui;
   const useDevelopStore = api.stores.useDevelopStore;
   const { cropping, guide } = useCropMode();
   const { constrain, aspect: cropAspect } = useCropOptions();
@@ -64,9 +71,16 @@ export function CropPanel() {
   // (rather than the live, shrinking crop) lets rotating back un-crop outward.
   const baseCrop = React.useRef<CropRect | null>(null);
 
-  const [customW, setCustomW] = React.useState(16);
-  const [customH, setCustomH] = React.useState(10);
-  const customRatio = customW > 0 && customH > 0 ? customW / customH : 0;
+  const custom = useCustomRatio();
+  const customRatio = custom.width / custom.height;
+  const saved = useSavedRatios();
+  const [savingRatio, setSavingRatio] = React.useState(false);
+  const [ratioName, setRatioName] = React.useState("");
+
+  const closeSaveForm = () => {
+    setSavingRatio(false);
+    setRatioName("");
+  };
 
   const applyAspect = (ratio: number) => {
     setCropping(true);
@@ -93,6 +107,10 @@ export function CropPanel() {
     if (ratio === 0) return cropAspect === 0;
     if (ratio === -1) return cropAspect === -1;
     return cropAspect > 0 && Math.abs(cropAspect - ratio) < 1e-4;
+  };
+
+  const applyOnEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") applyAspect(customRatio);
   };
 
   const resetCrop = () => {
@@ -139,20 +157,98 @@ export function CropPanel() {
               ))}
             </div>
 
+            {saved.length > 0 && (
+              <div className={cls.stack}>
+                {saved.map((r) => {
+                  const label = savedLabel(r);
+                  return (
+                    <div key={label} className={cls.savedRow}>
+                      <div className={cls.grow}>
+                        <Button
+                          size="sm"
+                          full
+                          active={aspectActive(r.width / r.height)}
+                          title={ratioText(r)}
+                          onClick={() => applyAspect(r.width / r.height)}
+                        >
+                          {label}
+                        </Button>
+                      </div>
+                      <Button variant="ghost" size="sm" onClick={() => deleteRatio(label)} title="Delete ratio" aria-label={`Delete ratio ${label}`}>
+                        {"×"}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             <Row gap={4}>
-              <NumberInput min={1} width="3rem" aria-label="Custom ratio width" value={customW} onChange={setCustomW} />
+              <NumberInput
+                min={1}
+                width="3rem"
+                aria-label="Custom ratio width"
+                title="The custom ratio's width. Enter applies it."
+                value={custom.width}
+                onChange={(width) => setCustomRatio({ ...custom, width })}
+                onKeyDown={applyOnEnter}
+              />
               <span className={cls.colon}>:</span>
-              <NumberInput min={1} width="3rem" aria-label="Custom ratio height" value={customH} onChange={setCustomH} />
+              <NumberInput
+                min={1}
+                width="3rem"
+                aria-label="Custom ratio height"
+                title="The custom ratio's height. Enter applies it."
+                value={custom.height}
+                onChange={(height) => setCustomRatio({ ...custom, height })}
+                onKeyDown={applyOnEnter}
+              />
               <Button
                 size="sm"
-                disabled={customRatio <= 0}
-                active={customRatio > 0 && aspectActive(customRatio)}
+                active={aspectActive(customRatio)}
+                title="Lock the crop to the width and height typed beside it"
                 onClick={() => applyAspect(customRatio)}
                 className={cls.customButton}
               >
                 Custom
               </Button>
+              {!savingRatio && (
+                <Button size="sm" onClick={() => setSavingRatio(true)} title="Save this width and height to the list, to apply in one click">
+                  Save...
+                </Button>
+              )}
             </Row>
+
+            {savingRatio && (
+              <form
+                className={cls.saveForm}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  saveRatio(ratioName, custom);
+                  closeSaveForm();
+                }}
+              >
+                <div className={cls.grow}>
+                  <TextInput
+                    value={ratioName}
+                    onChange={setRatioName}
+                    placeholder={ratioText(custom)}
+                    aria-label="Ratio name"
+                    title="A name for the list. Left empty, the ratio is listed by its width and height."
+                    autoFocus
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") closeSaveForm();
+                    }}
+                  />
+                </div>
+                <Button type="submit" size="sm">
+                  Save
+                </Button>
+                <Button type="button" variant="ghost" size="sm" title="Cancel" aria-label="Cancel saving the ratio" onClick={closeSaveForm}>
+                  {"×"}
+                </Button>
+              </form>
+            )}
           </>
         )}
 

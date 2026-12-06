@@ -9,7 +9,11 @@ photo's geometry.
   box to turn the photo: the angle shows beside the pointer and a grid fills
   the box until you let go. **Done** or Escape closes it.
 - **Aspect:** Free, Original (the photo's own), 1:1, 3:2, 4:3, 16:9 or a
-  custom ratio. A locked ratio flips orientation as you drag a corner.
+  custom ratio: type its width and height, then press Enter or **Custom**.
+  **Save...** adds the custom ratio to a list below the built-in ratios, with a name
+  of your choosing or by its width and height; click one to apply it, or × to
+  delete it. The custom ratio and the list are kept across restarts. A locked
+  ratio flips orientation as you drag a corner.
 - **Straighten** turns the photo up to 45° either way.
 - **Overlay** guides in crop mode: thirds, golden, diagonal, triangle, grid
   and spiral. O cycles them, Shift+O flips them; both are in

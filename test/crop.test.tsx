@@ -16,7 +16,18 @@ import { CROP_GUIDES, guideShapes } from "../src/crop-guides";
 import { computeCropForAspect, fitCropToImage, transformedViewCrop } from "../src/crop-maths";
 import { buildForwardTransform, buildInverseTransform, mat3Apply, mat3Mul, type Mat3 } from "../src/transform";
 import { DEFAULT_CROP, DEFAULT_TRANSFORM } from "../src/defaults";
-import { GRID_SIZE, LEVEL_WITH, OPTIONS, cropMode, cropOptions, registerOptions, resetCropMode, setCropOptions } from "../src/state";
+import {
+  CUSTOM_RATIO,
+  GRID_SIZE,
+  LEVEL_WITH,
+  OPTIONS,
+  SAVED_RATIOS,
+  cropMode,
+  cropOptions,
+  registerOptions,
+  resetCropMode,
+  setCropOptions,
+} from "../src/state";
 import manifest from "../safelight.json";
 import { fakeApi, paramsOf, photoOf, sourceSizeOf, type Rig } from "./support/fake-api";
 
@@ -712,3 +723,157 @@ describe("turning the photo outside the box", () => {
   });
 });
 
+
+// #362: the custom W:H snapped back to 16:10 each time the panel opened anew
+// (leaving Develop, a restart), and typing it did nothing until Custom was
+// pressed. Ratios a person uses often are saved, named or not, in the
+// extension's settings.
+describe("custom ratios", () => {
+  const openCrop = () => {
+    const view = render(<CropPanel />);
+    fireEvent.click(screen.getByRole("button", { name: "Crop" }));
+    return view;
+  };
+  const width = () => screen.getByRole<HTMLInputElement>("spinbutton", { name: "Custom ratio width" });
+  const height = () => screen.getByRole<HTMLInputElement>("spinbutton", { name: "Custom ratio height" });
+  const type = (w: string, h: string) => {
+    fireEvent.change(width(), { target: { value: w } });
+    fireEvent.change(height(), { target: { value: h } });
+  };
+  const saveAs = (name: string) => {
+    fireEvent.click(screen.getByRole("button", { name: "Save..." }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Ratio name" }), { target: { value: name } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  };
+  const saved = () => rig.api.settings.get<unknown>(SAVED_RATIOS, undefined);
+
+  it("keeps the typed width and height when the panel opens again", () => {
+    const first = openCrop();
+    type("65", "24");
+    first.unmount();
+    render(<CropPanel />);
+    expect([width().value, height().value]).toEqual(["65", "24"]);
+  });
+
+  it("starts from the width and height kept from the last session", () => {
+    rig.setSetting(CUSTOM_RATIO, { width: 65, height: 24 });
+    openCrop();
+    expect([width().value, height().value]).toEqual(["65", "24"]);
+  });
+
+  it.each([[null], ["65:24"], [{ width: 0, height: 24 }], [{ width: 65 }]])("starts at 16:10 from a kept value it can't read: %j", (kept) => {
+    rig.setSetting(CUSTOM_RATIO, kept);
+    openCrop();
+    expect([width().value, height().value]).toEqual(["16", "10"]);
+  });
+
+  it("applies the typed ratio on Enter in either field", () => {
+    openCrop();
+    type("65", "24");
+    fireEvent.keyDown(height(), { key: "Enter" });
+    expect(cropOptions().aspect).toBe(65 / 24);
+    expect(crop()).toEqual(computeCropForAspect(65 / 24, 1.5));
+    expect(rig.calls.at(-1)).toEqual({ commitEdit: "Crop" });
+  });
+
+  it("explains the fields and Custom in tooltips, not panel text", () => {
+    openCrop();
+    expect(width().title).not.toBe("");
+    expect(height().title).not.toBe("");
+    expect(screen.getByRole("button", { name: "Custom" }).title).not.toBe("");
+  });
+
+  it("saves the typed ratio under a name, and lists it to apply in one click", () => {
+    openCrop();
+    type("65", "24");
+    saveAs("XPan");
+    expect(saved()).toEqual([{ name: "XPan", width: 65, height: 24 }]);
+    expect(screen.queryByRole("textbox", { name: "Ratio name" })).toBeNull();
+    const xpan = screen.getByRole("button", { name: "XPan" });
+    expect(xpan.title).toBe("65:24");
+    fireEvent.click(xpan);
+    expect(cropOptions().aspect).toBe(65 / 24);
+    expect(crop()).toEqual(computeCropForAspect(65 / 24, 1.5));
+    expect(rig.calls.at(-1)).toEqual({ commitEdit: "Crop" });
+    expect(xpan.dataset.active).toBe("true");
+    expect(screen.getByRole("button", { name: "3:2" }).dataset.active).toBeUndefined();
+  });
+
+  it("lists an unnamed ratio by its width and height", () => {
+    openCrop();
+    type("6", "7");
+    expect(screen.getByRole("button", { name: "Save..." }).title).not.toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Save..." }));
+    expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Ratio name" }).placeholder).toBe("6:7");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(saved()).toEqual([{ name: "", width: 6, height: 7 }]);
+    expect(screen.getByRole("button", { name: "6:7" })).toBeTruthy();
+  });
+
+  it("replaces a saved ratio of the same name", () => {
+    openCrop();
+    type("65", "24");
+    saveAs("Pano");
+    type("3", "1");
+    saveAs(" Pano ");
+    expect(saved()).toEqual([{ name: "Pano", width: 3, height: 1 }]);
+  });
+
+  it("closes the name field without saving on its cancel button or Escape", () => {
+    openCrop();
+    fireEvent.click(screen.getByRole("button", { name: "Save..." }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel saving the ratio" }));
+    expect(screen.queryByRole("textbox", { name: "Ratio name" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save..." }));
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Ratio name" }), { key: "Escape" });
+    expect(screen.queryByRole("textbox", { name: "Ratio name" })).toBeNull();
+    expect(saved()).toBeUndefined();
+  });
+
+  it("lists the ratios kept from the last session, skipping any it can't read", () => {
+    rig.setSetting(SAVED_RATIOS, [
+      { name: "XPan", width: 65, height: 24 },
+      { name: "Broken", width: -1, height: 2 },
+      "4:5",
+      { name: "", width: 4, height: 5 },
+    ]);
+    openCrop();
+    expect(screen.getByRole("button", { name: "XPan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "4:5" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Broken" })).toBeNull();
+  });
+
+  it("shows a ratio saved from another window", () => {
+    openCrop();
+    act(() => rig.setSetting(SAVED_RATIOS, [{ name: "XPan", width: 65, height: 24 }]));
+    expect(screen.getByRole("button", { name: "XPan" })).toBeTruthy();
+  });
+
+  it("deletes a saved ratio from the list and the settings", () => {
+    rig.setSetting(SAVED_RATIOS, [
+      { name: "XPan", width: 65, height: 24 },
+      { name: "", width: 4, height: 5 },
+    ]);
+    openCrop();
+    const remove = screen.getByRole("button", { name: "Delete ratio XPan" });
+    expect(remove.title).toBe("Delete ratio");
+    fireEvent.click(remove);
+    expect(screen.queryByRole("button", { name: "XPan" })).toBeNull();
+    expect(saved()).toEqual([{ name: "", width: 4, height: 5 }]);
+  });
+
+  it("flips a saved ratio's orientation as a corner is dragged tall, as the built-in ones do", () => {
+    rig.setSetting(SAVED_RATIOS, [{ name: "XPan", width: 65, height: 24 }]);
+    openCrop();
+    fireEvent.click(screen.getByRole("button", { name: "XPan" }));
+    cleanup();
+    rig.overlay.setState({ region: { x: 0, y: 0, width: 1, height: 1 }, imageAspect: 1.5 });
+    rig.develop.setState({ params: { ...rig.develop.getState().params, crop: { x: 0.1, y: 0.1, width: 0.2, height: 0.2 } } });
+    const overlay = render(<CropCanvas rect={{ x: 0, y: 0, w: 600, h: 400 }} />).container.firstElementChild as HTMLElement;
+    fireEvent.pointerDown(overlay, { pointerId: 1, button: 0, clientX: 180, clientY: 120 });
+    fireEvent.pointerMove(overlay, { pointerId: 1, buttons: 1, clientX: 190, clientY: 300 });
+    fireEvent.pointerUp(overlay, { pointerId: 1, clientX: 190, clientY: 300 });
+    const { width: w, height: h } = crop();
+    expect((w * 1.5) / h).toBeCloseTo(24 / 65, 6);
+  });
+});

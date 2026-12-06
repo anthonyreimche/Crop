@@ -16,6 +16,10 @@ export const cls = {
   grid: `${P}-grid`,
   colon: `${P}-colon`,
   customButton: `${P}-custom-button`,
+  stack: `${P}-stack`,
+  savedRow: `${P}-saved-row`,
+  grow: `${P}-grow`,
+  saveForm: `${P}-save-form`,
   canvas: `${P}-canvas`,
   layer: `${P}-layer`,
   dim: `${P}-dim`,
@@ -30,6 +34,11 @@ export function cropCss(t: UITokens): string {
 :where(.${cls.grid}) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; }
 :where(.${cls.colon}) { font-size: ${t.textSm}; color: ${t.textMuted}; }
 :where(.${cls.customButton}) { min-width: 0; flex: 1 1 0%; }
+/* The saved ratios' list and name field, as Export lists and names its presets. */
+:where(.${cls.stack}) { display: flex; flex-direction: column; gap: 0.25rem; }
+:where(.${cls.savedRow}) { display: flex; align-items: center; gap: 0.25rem; }
+:where(.${cls.grow}) { flex: 1; min-width: 0; }
+:where(.${cls.saveForm}) { display: flex; gap: 0.25rem; }
 :where(.${cls.canvas}) { position: absolute; inset: 0; touch-action: none; }
 :where(.${cls.layer}) { pointer-events: none; position: absolute; inset: 0; }
 /* Translucent so the cropped-out image stays visible, darkened, rather than hidden. */

@@ -33,6 +33,7 @@ import type {
   SlotContribution,
   StackProps,
   StylesheetContribution,
+  TextInputProps,
   ToggleProps,
   UITokens,
   VariableSnapshot,
@@ -163,6 +164,15 @@ function NumberInput({ value, onChange, width, style, ...rest }: NumberInputProp
       const n = parseFloat(e.target.value);
       if (Number.isFinite(n)) onChange(n);
     },
+  });
+}
+
+function TextInput({ value, onChange, suggestions: _suggestions, onAccept: _onAccept, ...rest }: TextInputProps) {
+  return React.createElement("input", {
+    ...rest,
+    type: "text",
+    value,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value),
   });
 }
 
@@ -345,7 +355,7 @@ export function fakeApi({
         },
         "api.variables",
       ),
-      ui: fake<SafelightAPI["ui"]>({ tokens: TOKENS, Button, NumberInput, Toggle, Section, Stack, Row }, "api.ui"),
+      ui: fake<SafelightAPI["ui"]>({ tokens: TOKENS, Button, NumberInput, TextInput, Toggle, Section, Stack, Row }, "api.ui"),
     },
     "api",
   );
