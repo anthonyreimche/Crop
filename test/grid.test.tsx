@@ -263,6 +263,19 @@ describe("the grid's colour and opacity", () => {
 
   it("leave the other guides as they were", () => {
     rig.setSetting(GRID_COLOUR, "black");
-    expect(stroke(mountBox())).toEqual(["rgba(255,255,255,0.4)"]);
+    const box = mountBox();
+    const halos = lines(box).filter((l) => l.classList.contains("safelight-crop-guide-halo"));
+    const marks = lines(box).filter((l) => l.classList.contains("safelight-crop-guide"));
+    expect(marks.length).toBeGreaterThan(0);
+    expect(halos).toHaveLength(marks.length);
+    expect(lines(box)).toHaveLength(halos.length + marks.length);
+    expect(marks.map((l) => l.getAttribute("stroke"))).toEqual(marks.map(() => null));
+    expect(lines(box)[0]).toBe(halos[0]);
+  });
+
+  it("put no halo under the grid in the user's own colour", () => {
+    act(() => setGuide("grid"));
+    const box = mountBox();
+    expect(box.querySelectorAll(".safelight-crop-guide-halo")).toHaveLength(0);
   });
 });

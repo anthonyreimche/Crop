@@ -110,7 +110,7 @@ export type DevelopCall =
   | { commitEdit: string }
   | { resetParams: (keyof DevelopParams)[]; label: string };
 
-export const TOKENS: UITokens = fake<UITokens>({ textMuted: "var(--color-text-muted)", textSm: "var(--sl-text-sm)" }, "api.ui.tokens");
+export const TOKENS: UITokens = fake<UITokens>({ textPrimary: "var(--color-text-primary)", surface0: "var(--color-surface-0)", textMuted: "var(--color-text-muted)", textSm: "var(--sl-text-sm)" }, "api.ui.tokens");
 
 /** Core's default cursor tokens the crop box uses, as CSS. */
 const CURSORS: Record<string, string> = {

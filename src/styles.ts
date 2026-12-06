@@ -26,6 +26,8 @@ export const cls = {
   box: `${P}-box`,
   handle: `${P}-handle`,
   readout: `${P}-readout`,
+  guide: `${P}-guide`,
+  guideHalo: `${P}-guide-halo`,
   photoGrid: `${P}-photo-grid`,
 } as const;
 
@@ -43,9 +45,11 @@ export function cropCss(t: UITokens): string {
 :where(.${cls.layer}) { pointer-events: none; position: absolute; inset: 0; }
 /* Translucent so the cropped-out image stays visible, darkened, rather than hidden. */
 :where(.${cls.dim}) { fill: rgba(0, 0, 0, 0.55); }
-:where(.${cls.box}) { pointer-events: none; position: absolute; border: 1px solid rgba(255, 255, 255, 0.8); }
-:where(.${cls.handle}) { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; transform: translate(-50%, -50%); border-radius: 0.125rem; border: 1px solid rgba(0, 0, 0, 0.4); background: #fff; }
-:where(.${cls.readout}) { pointer-events: none; position: absolute; border-radius: 0.25rem; background: rgba(0, 0, 0, 0.75); padding: 0.125rem 0.375rem; font-size: 11px; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
+:where(.${cls.box}) { pointer-events: none; position: absolute; border: 1px solid ${t.textPrimary}; box-shadow: 0 0 0 1px ${t.surface0}, inset 0 0 0 1px ${t.surface0}; }
+:where(.${cls.handle}) { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; transform: translate(-50%, -50%); border-radius: 0.125rem; border: 1px solid ${t.surface0}; background: ${t.textPrimary}; }
+:where(.${cls.readout}) { pointer-events: none; position: absolute; border-radius: 0.25rem; background: ${t.surface0}; padding: 0.125rem 0.375rem; font-size: 11px; font-variant-numeric: tabular-nums; color: ${t.textPrimary}; white-space: nowrap; }
+:where(.${cls.guide}) { stroke: ${t.textPrimary}; stroke-opacity: 0.85; }
+:where(.${cls.guideHalo}) { stroke: ${t.surface0}; stroke-width: 3; }
 :where(.${cls.photoGrid}) { pointer-events: none; position: absolute; overflow: hidden; }
 `;
 }

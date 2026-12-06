@@ -573,7 +573,7 @@ function GuideSvg({
 }) {
   if (w <= 1 || h <= 1) return null;
   const { lines, paths } = guideShapes(guide, w, h, grid.size);
-  const lineStroke = guide === "grid" ? gridStroke(grid) : "rgba(255,255,255,0.4)";
+  const lineStroke = guide === "grid" ? gridStroke(grid) : undefined;
   const transform =
     flip === 1
       ? `translate(${w} 0) scale(-1 1)`
@@ -585,6 +585,12 @@ function GuideSvg({
   return (
     <svg className={cls.layer} width={w} height={h}>
       <g transform={transform}>
+      {!lineStroke && lines.map((l, i) => (
+        <line key={`h${i}`} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className={cls.guideHalo} />
+      ))}
+      {!lineStroke && paths.map((d, i) => (
+        <path key={`hp${i}`} d={d} fill="none" className={cls.guideHalo} />
+      ))}
       {lines.map((l, i) => (
         <line
           key={i}
@@ -592,6 +598,7 @@ function GuideSvg({
           y1={l.y1}
           x2={l.x2}
           y2={l.y2}
+          className={lineStroke ? undefined : cls.guide}
           stroke={lineStroke}
           strokeWidth={1}
         />
@@ -601,7 +608,7 @@ function GuideSvg({
           key={`p${i}`}
           d={d}
           fill="none"
-          stroke="rgba(255,255,255,0.55)"
+          className={cls.guide}
           strokeWidth={1}
         />
       ))}

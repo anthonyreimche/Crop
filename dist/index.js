@@ -651,6 +651,8 @@ var Ne = () => Me(ye, De), Pe = () => Me(be, ke), Y = "safelight-crop", X = {
 	box: `${Y}-box`,
 	handle: `${Y}-handle`,
 	readout: `${Y}-readout`,
+	guide: `${Y}-guide`,
+	guideHalo: `${Y}-guide-halo`,
 	photoGrid: `${Y}-photo-grid`
 };
 function Fe(e) {
@@ -667,9 +669,11 @@ function Fe(e) {
 :where(.${X.layer}) { pointer-events: none; position: absolute; inset: 0; }
 /* Translucent so the cropped-out image stays visible, darkened, rather than hidden. */
 :where(.${X.dim}) { fill: rgba(0, 0, 0, 0.55); }
-:where(.${X.box}) { pointer-events: none; position: absolute; border: 1px solid rgba(255, 255, 255, 0.8); }
-:where(.${X.handle}) { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; transform: translate(-50%, -50%); border-radius: 0.125rem; border: 1px solid rgba(0, 0, 0, 0.4); background: #fff; }
-:where(.${X.readout}) { pointer-events: none; position: absolute; border-radius: 0.25rem; background: rgba(0, 0, 0, 0.75); padding: 0.125rem 0.375rem; font-size: 11px; font-variant-numeric: tabular-nums; color: #fff; white-space: nowrap; }
+:where(.${X.box}) { pointer-events: none; position: absolute; border: 1px solid ${e.textPrimary}; box-shadow: 0 0 0 1px ${e.surface0}, inset 0 0 0 1px ${e.surface0}; }
+:where(.${X.handle}) { pointer-events: none; position: absolute; width: 0.625rem; height: 0.625rem; transform: translate(-50%, -50%); border-radius: 0.125rem; border: 1px solid ${e.surface0}; background: ${e.textPrimary}; }
+:where(.${X.readout}) { pointer-events: none; position: absolute; border-radius: 0.25rem; background: ${e.surface0}; padding: 0.125rem 0.375rem; font-size: 11px; font-variant-numeric: tabular-nums; color: ${e.textPrimary}; white-space: nowrap; }
+:where(.${X.guide}) { stroke: ${e.textPrimary}; stroke-opacity: 0.85; }
+:where(.${X.guideHalo}) { stroke: ${e.surface0}; stroke-width: 3; }
 :where(.${X.photoGrid}) { pointer-events: none; position: absolute; overflow: hidden; }
 `;
 }
@@ -931,24 +935,37 @@ function Ye(e, t, n, r, i, a) {
 }
 function Xe({ guide: t, flip: n, grid: r, w: i, h: a }) {
 	if (i <= 1 || a <= 1) return null;
-	let { lines: o, paths: s } = j(t, i, a, r.size), c = t === "grid" ? _e(r) : "rgba(255,255,255,0.4)", l = n === 1 ? `translate(${i} 0) scale(-1 1)` : n === 2 ? `translate(0 ${a}) scale(1 -1)` : n === 3 ? `translate(${i} ${a}) scale(-1 -1)` : void 0;
+	let { lines: o, paths: s } = j(t, i, a, r.size), c = t === "grid" ? _e(r) : void 0, l = n === 1 ? `translate(${i} 0) scale(-1 1)` : n === 2 ? `translate(0 ${a}) scale(1 -1)` : n === 3 ? `translate(${i} ${a}) scale(-1 -1)` : void 0;
 	return /* @__PURE__ */ e.createElement("svg", {
 		className: X.layer,
 		width: i,
 		height: a
-	}, /* @__PURE__ */ e.createElement("g", { transform: l }, o.map((t, n) => /* @__PURE__ */ e.createElement("line", {
+	}, /* @__PURE__ */ e.createElement("g", { transform: l }, !c && o.map((t, n) => /* @__PURE__ */ e.createElement("line", {
+		key: `h${n}`,
+		x1: t.x1,
+		y1: t.y1,
+		x2: t.x2,
+		y2: t.y2,
+		className: X.guideHalo
+	})), !c && s.map((t, n) => /* @__PURE__ */ e.createElement("path", {
+		key: `hp${n}`,
+		d: t,
+		fill: "none",
+		className: X.guideHalo
+	})), o.map((t, n) => /* @__PURE__ */ e.createElement("line", {
 		key: n,
 		x1: t.x1,
 		y1: t.y1,
 		x2: t.x2,
 		y2: t.y2,
+		className: c ? void 0 : X.guide,
 		stroke: c,
 		strokeWidth: 1
 	})), s.map((t, n) => /* @__PURE__ */ e.createElement("path", {
 		key: `p${n}`,
 		d: t,
 		fill: "none",
-		stroke: "rgba(255,255,255,0.55)",
+		className: X.guide,
 		strokeWidth: 1
 	}))));
 }

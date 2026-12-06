@@ -137,6 +137,27 @@ describe("activate", () => {
     expect(css).toMatch(/\.safelight-crop-colon\)\s*\{[^}]*font-size: var\(--sl-text-sm\)/);
   });
 
+  it("draws the box, handles and readout in the theme's colours, not fixed white and black", () => {
+    const css = rig.stylesheets[0].css;
+    const rule = (name: string) => css.match(new RegExp(String.raw`\.safelight-crop-${name}\)\s*\{([^}]*)\}`))![1];
+    expect(rule("box")).toContain("border: 1px solid var(--color-text-primary)");
+    expect(rule("handle")).toContain("background: var(--color-text-primary)");
+    expect(rule("handle")).toContain("border: 1px solid var(--color-surface-0)");
+    expect(rule("readout")).toContain("background: var(--color-surface-0)");
+    expect(rule("readout")).toContain("color: var(--color-text-primary)");
+    expect(rule("guide")).toContain("stroke: var(--color-text-primary)");
+    expect(rule("guide")).toContain("stroke-opacity: 0.85");
+    expect(css).not.toMatch(/#fff|rgba\(255, 255, 255/);
+  });
+
+  it("lays a surface halo under the box edge and the themed guides, as core's handle lines do", () => {
+    const css = rig.stylesheets[0].css;
+    const rule = (name: string) => css.match(new RegExp(String.raw`\.safelight-crop-${name}\)\s*\{([^}]*)\}`))![1];
+    expect(rule("box")).toContain("box-shadow: 0 0 0 1px var(--color-surface-0), inset 0 0 0 1px var(--color-surface-0)");
+    expect(rule("guide-halo")).toContain("stroke: var(--color-surface-0)");
+    expect(rule("guide-halo")).toContain("stroke-width: 3");
+  });
+
   it("registers the level-line gesture as a setting, Ctrl-drag by default", () => {
     expect(rig.settingsSections.map((s) => s.title)).toEqual(["Crop & Straighten"]);
     expect(rig.settingsSections[0].fields[0]).toEqual({
@@ -544,8 +565,8 @@ describe("the guide in the box", () => {
     const box = view.container.querySelector<HTMLElement>(".safelight-crop-box");
     if (!box) throw new Error("no crop box");
     const want = guideShapes(id, parseFloat(box.style.width), parseFloat(box.style.height));
-    expect(box.querySelectorAll("svg line")).toHaveLength(want.lines.length);
-    expect(box.querySelectorAll("svg path")).toHaveLength(want.paths.length);
+    expect(box.querySelectorAll("svg line:not(.safelight-crop-guide-halo)")).toHaveLength(want.lines.length);
+    expect(box.querySelectorAll("svg path:not(.safelight-crop-guide-halo)")).toHaveLength(want.paths.length);
   });
 });
 
@@ -571,7 +592,7 @@ describe("turning the photo outside the box", () => {
 
   const straighten = () => rig.develop.getState().params.straighten;
   const commits = () => rig.calls.filter((c) => "commitEdit" in c);
-  const guideLines = (overlay: HTMLElement) => overlay.querySelectorAll(".safelight-crop-box svg line").length;
+  const guideLines = (overlay: HTMLElement) => overlay.querySelectorAll(".safelight-crop-box svg line:not(.safelight-crop-guide-halo)").length;
 
   const press = (overlay: HTMLElement, extra: { ctrlKey?: boolean } = {}) =>
     fireEvent.pointerDown(overlay, { pointerId: 1, button: 0, ...START, ...extra });
