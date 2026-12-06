@@ -169,7 +169,10 @@ export function CropPanel() {
                           full
                           active={aspectActive(r.width / r.height)}
                           title={ratioText(r)}
-                          onClick={() => applyAspect(r.width / r.height)}
+                          onClick={() => {
+                            setCustomRatio({ width: r.width, height: r.height });
+                            applyAspect(r.width / r.height);
+                          }}
                         >
                           {label}
                         </Button>

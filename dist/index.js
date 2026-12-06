@@ -1094,7 +1094,12 @@ function nt() {
 			full: !0,
 			active: U(t.width / t.height),
 			title: Te(t),
-			onClick: () => H(t.width / t.height)
+			onClick: () => {
+				Oe({
+					width: t.width,
+					height: t.height
+				}), H(t.width / t.height);
+			}
 		}, n)), /* @__PURE__ */ e.createElement(i, {
 			variant: "ghost",
 			size: "sm",

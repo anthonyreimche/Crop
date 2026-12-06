@@ -799,6 +799,16 @@ describe("custom ratios", () => {
     expect(screen.getByRole("button", { name: "3:2" }).dataset.active).toBeUndefined();
   });
 
+  it("loads a saved ratio into the Custom boxes when it is applied, so they match the crop", () => {
+    rig.setSetting(SAVED_RATIOS, [{ name: "XPan", width: 65, height: 24 }]);
+    rig.setSetting(CUSTOM_RATIO, { width: 3, height: 1 });
+    openCrop();
+    fireEvent.click(screen.getByRole("button", { name: "XPan" }));
+    expect([width().value, height().value]).toEqual(["65", "24"]);
+    expect(rig.api.settings.get<unknown>(CUSTOM_RATIO, undefined)).toEqual({ width: 65, height: 24 });
+    expect(screen.getByRole("button", { name: "Custom" }).dataset.active).toBe("true");
+  });
+
   it("lists an unnamed ratio by its width and height", () => {
     openCrop();
     type("6", "7");
