@@ -7,6 +7,7 @@
 // custom ratio and the saved ones, Straighten, the composition guides, Constrain to image, Show
 // grid and Reset. Until Safelight 3.2.0 it was core's built-in.
 
+import { RESET_DETAIL, cropDetail, straightenDetail } from "./commit-detail";
 import { React, api } from "./rt";
 import type { CropRect } from "./safelight";
 import { computeCropForAspect, fitCropToImage } from "./crop-maths";
@@ -100,7 +101,7 @@ export function CropPanel() {
     let next = computeCropForAspect(resolved, aspect);
     if (constrain) next = fitCropToImage(next, buildInverseTransform(straighten, transform, aspect));
     setParam("crop", next);
-    void commitEdit("Crop");
+    void commitEdit("Crop", { detail: cropDetail(next) });
   };
 
   const aspectActive = (ratio: number) => {
@@ -117,7 +118,7 @@ export function CropPanel() {
     setCropOptions({ aspect: -1 });
     setParam("crop", { ...DEFAULT_CROP });
     setParam("straighten", 0);
-    void commitEdit("Crop reset");
+    void commitEdit("Crop reset", { detail: RESET_DETAIL });
   };
 
   // Not an edit: the size lives in the extension's settings, so there is
@@ -274,7 +275,7 @@ export function CropPanel() {
           }}
           onCommit={() => {
             baseCrop.current = null;
-            void commitEdit("Straighten");
+            void commitEdit("Straighten", { detail: straightenDetail(api.stores.useDevelopStore.getState().params.straighten) });
           }}
         />
 

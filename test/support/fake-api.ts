@@ -131,6 +131,8 @@ export interface Rig {
   catalog: FakeStore<FakeCatalog>;
   overlay: FakeStore<FakeOverlay>;
   calls: DevelopCall[];
+  /** The detail each commitEdit gave, in order; undefined for none. */
+  details: (string | undefined)[];
   panels: PanelContribution[];
   stages: ProcessingStageContribution[];
   stylesheets: StylesheetContribution[];
@@ -209,6 +211,7 @@ export function fakeApi({
   photo = { width: 6000, height: 4000 },
 } = {}): Rig {
   const calls: DevelopCall[] = [];
+  const details: (string | undefined)[] = [];
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const stylesheets: StylesheetContribution[] = [];
@@ -237,8 +240,9 @@ export function fakeApi({
       calls.push({ setParam: key, value });
       set((s) => ({ params: paramsOf({ ...s.params, [key]: value }) }));
     },
-    commitEdit: async (label) => {
+    commitEdit: async (label, options) => {
       calls.push({ commitEdit: label });
+      details.push(options?.detail);
     },
     resetParams: async (keys, label) => {
       calls.push({ resetParams: keys, label });
@@ -366,6 +370,7 @@ export function fakeApi({
     catalog,
     overlay,
     calls,
+    details,
     panels,
     stages,
     stylesheets,

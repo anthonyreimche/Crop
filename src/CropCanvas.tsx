@@ -11,6 +11,7 @@
 // the photo, are throttled to one per frame, so it doesn't re-render the
 // panels on every pointer event.
 
+import { cropDetail, straightenDetail } from "./commit-detail";
 import { React, api } from "./rt";
 import type { CanvasTool, DevelopParams, OverlayRect } from "./safelight";
 import { fitCropToImage, transformedViewCrop } from "./crop-maths";
@@ -97,12 +98,12 @@ export function CropCanvas({ rect }: { rect: OverlayRect }) {
       onChange={(next) => schedule(() => setParam("crop", next))}
       onCommit={() => {
         flush();
-        void commitEdit("Crop");
+        void commitEdit("Crop", { detail: cropDetail(useDevelopStore.getState().params.crop) });
       }}
       onLevel={(deg) => {
         setParam("straighten", deg);
         if (constrain) setParam("crop", fitCropToImage(crop, buildInverseTransform(deg, transform, aspect)));
-        void commitEdit("Straighten");
+        void commitEdit("Straighten", { detail: straightenDetail(deg) });
       }}
       // As the Straighten slider does: refit from the crop the drag began
       // with, so turning back un-crops.
@@ -114,7 +115,7 @@ export function CropCanvas({ rect }: { rect: OverlayRect }) {
       }
       onTurnEnd={() => {
         flush();
-        void commitEdit("Straighten");
+        void commitEdit("Straighten", { detail: straightenDetail(useDevelopStore.getState().params.straighten) });
       }}
     />
   );

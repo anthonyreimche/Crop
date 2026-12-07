@@ -254,6 +254,7 @@ describe("the panel's aspects", () => {
     choose(label);
     expect(crop()).toEqual(computeCropForAspect(ratio, 1.5));
     expect(rig.calls.at(-1)).toEqual({ commitEdit: "Crop" });
+    expect(rig.details.at(-1)).toMatch(/^\d+% × \d+%$/);
     expect(cropOptions().aspect).toBe(ratio);
   });
 
@@ -317,6 +318,7 @@ describe("the panel's aspects", () => {
       { setParam: "straighten", value: 0 },
       { commitEdit: "Crop reset" },
     ]);
+    expect(rig.details.at(-1)).toBe("Whole photo, level");
     expect(cropOptions().aspect).toBe(-1);
   });
 });
@@ -332,6 +334,15 @@ describe("straightening from the panel", () => {
     expect(crop()).toEqual(fitCropToImage(DEFAULT_CROP, buildInverseTransform(0, DEFAULT_TRANSFORM, 1.5)));
     act(() => straighten.onCommit?.());
     expect(rig.calls.at(-1)).toEqual({ commitEdit: "Straighten" });
+    expect(rig.details).toEqual(["0°"]);
+  });
+
+  it("says the straighten angle as the slider shows it, the stored one negated", () => {
+    const view = render(<CropPanel />);
+    const [straighten] = rig.sliders(view.container);
+    act(() => straighten.onChange(-2.5));
+    act(() => straighten.onCommit?.());
+    expect(rig.details).toEqual(["-2.5°"]);
   });
 
   // Core's Slider lets a typed value past its range; the README promises 45°.
@@ -664,6 +675,7 @@ describe("turning the photo outside the box", () => {
     release(overlay, 580, 250);
     fireEvent.lostPointerCapture(overlay, { pointerId: 1 });
     expect(commits()).toEqual([{ commitEdit: "Straighten" }]);
+    expect(rig.details[0]).toMatch(/^-?[\d.]+°$/);
   });
 
   it("leaves the photo be for a click outside the box", () => {
