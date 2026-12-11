@@ -431,12 +431,13 @@ export function CropBox({
 
       {line && (
         <svg className={cls.layer} width="100%" height="100%">
+          <line x1={line.x} y1={line.y} x2={line.x + line.dx} y2={line.y + line.dy} className={cls.guideHalo} />
           <line
             x1={line.x}
             y1={line.y}
             x2={line.x + line.dx}
             y2={line.y + line.dy}
-            stroke="#4aa3ff"
+            className={cls.guide}
             strokeWidth={1.5}
           />
         </svg>

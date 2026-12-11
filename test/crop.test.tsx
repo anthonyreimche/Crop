@@ -16,6 +16,7 @@ import { CROP_GUIDES, guideShapes } from "../src/crop-guides";
 import { computeCropForAspect, fitCropToImage, transformedViewCrop } from "../src/crop-maths";
 import { buildForwardTransform, buildInverseTransform, mat3Apply, mat3Mul, type Mat3 } from "../src/transform";
 import { DEFAULT_CROP, DEFAULT_TRANSFORM } from "../src/defaults";
+import { cls } from "../src/styles";
 import {
   CUSTOM_RATIO,
   GRID_SIZE,
@@ -494,6 +495,14 @@ describe("the level line", () => {
     expect(straightened()).toEqual([2.86]);
     expect(rig.calls).toContainEqual({ commitEdit: "Straighten" });
     expect(screen.queryByText("-2.9°")).toBeNull();
+  });
+
+  it("draws the line in the guides' theme colours over a halo, not a colour of its own (#369)", () => {
+    const overlay = mount();
+    draw(overlay, { button: 0, ctrlKey: true });
+    const drawn = [...overlay.querySelectorAll("line")].filter((l) => l.getAttribute("x1") === "100" && l.getAttribute("x2") === "300");
+    expect(drawn.map((l) => l.getAttribute("class"))).toEqual([cls.guideHalo, cls.guide]);
+    expect(drawn.some((l) => l.hasAttribute("stroke"))).toBe(false);
   });
 
   it("shows the levelled angle in the panel to the slider's tenth, as the readout does", () => {

@@ -907,7 +907,13 @@ function $e({ rect: e, crop: t, viewCrop: n, inv: r, forward: o, distort: s, str
 		y1: S.y,
 		x2: S.x + S.dx,
 		y2: S.y + S.dy,
-		stroke: "#4aa3ff",
+		className: X.guideHalo
+	}), /* @__PURE__ */ i.createElement("line", {
+		x1: S.x,
+		y1: S.y,
+		x2: S.x + S.dx,
+		y2: S.y + S.dy,
+		className: X.guide,
 		strokeWidth: 1.5
 	})), S && Math.abs(S.dx) + Math.abs(S.dy) > We && /* @__PURE__ */ i.createElement("div", {
 		className: X.readout,
