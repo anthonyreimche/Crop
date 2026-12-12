@@ -36,6 +36,10 @@ and maps the canvas through the transform it derives, including Transform's
 perspective. While this extension is off or uninstalled, photos show
 uncropped and untransformed; Develop says so for photos that had a crop.
 
+## Languages
+
+From 3.4.0, on Safelight 3.2.11 or newer, the panel, its shortcuts' names and Preferences ▸ Crop & Straighten follow Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. The translations are in `locales/`, keyed by the English text. Aspect ratios and saved ratio names read as they are, and Undo's step names and History's details stay in English, because they are saved with the edit.
+
 ## Release lines
 
 A release's major version is its line, the process version its stage text was

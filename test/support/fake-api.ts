@@ -150,7 +150,13 @@ export interface Rig {
   sliders(root: ParentNode): SliderProps[];
   /** Interface scale as framePoint applies it. */
   setFrameZoom(zoom: number): void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 function Button({ active, variant: _variant, size: _size, full: _full, type = "button", children, ...rest }: ButtonProps) {
   return React.createElement("button", { ...rest, type, "data-active": active ? "true" : undefined }, children);
@@ -209,7 +215,14 @@ export function fakeApi({
   params = {} as Partial<HeldParams>,
   source = { width: 0, height: 0 },
   photo = { width: 6000, height: 4000 },
+  language = "en",
+  messages = {} as Record<string, string>,
 } = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const calls: DevelopCall[] = [];
   const details: (string | undefined)[] = [];
   const panels: PanelContribution[] = [];
@@ -303,6 +316,16 @@ export function fakeApi({
         },
         "api.settings",
       ),
+      i18n: fake<SafelightAPI["i18n"]>(
+        {
+          t,
+          useT: () => t,
+          language: () => language,
+          useLanguage: () => language,
+          onChange: () => () => {},
+        },
+        "api.i18n",
+      ),
       components: fake<SafelightAPI["components"]>({ Panel, Slider }, "api.components"),
       stores: fake<SafelightAPI["stores"]>(
         {
@@ -384,6 +407,7 @@ export function fakeApi({
     setFrameZoom: (zoom) => {
       frameZoom = zoom;
     },
+    asked,
     sliders: (root) =>
       [...root.querySelectorAll("[data-slider]")].map((el) => {
         const props = sliderProps.get(Number(el.getAttribute("data-slider")));

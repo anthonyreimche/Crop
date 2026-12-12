@@ -62,6 +62,7 @@ export function CropPanel() {
   const commitEdit = useDevelopStore((s) => s.commitEdit);
   const aspect = useImageAspect();
   const held = api.develop.useCanvasToolHeld();
+  const t = api.i18n.useT();
 
   // Another tool or a picker took the canvas: crop mode is left.
   React.useEffect(() => {
@@ -125,7 +126,7 @@ export function CropPanel() {
   // nothing to commit.
   const gridSize = (
     <Slider
-      label="Grid size"
+      label={t("Grid size")}
       value={grid.size}
       min={GRID_SIZES.min}
       max={GRID_SIZES.max}
@@ -136,16 +137,20 @@ export function CropPanel() {
   );
 
   return (
-    <Panel title="Crop & Straighten" defaultOpen={false}>
+    <Panel id="Crop & Straighten" title={t("Crop & Straighten")} defaultOpen={false}>
       <Stack gap={8}>
         <Button
           full
           active={cropping}
           aria-pressed={cropping}
-          title={`Drag the edges or corners to crop · ${levelWith === "right" ? "Right-drag" : "Ctrl-drag"} across a line to level`}
+          title={t(
+            levelWith === "right"
+              ? "Drag the edges or corners to crop · Right-drag across a line to level"
+              : "Drag the edges or corners to crop · Ctrl-drag across a line to level",
+          )}
           onClick={() => setCropping(!cropping)}
         >
-          {cropping ? "Done" : "Crop"}
+          {t(cropping ? "Done" : "Crop")}
         </Button>
 
         {cropping && (
@@ -153,7 +158,8 @@ export function CropPanel() {
             <div className={cls.grid}>
               {ASPECTS.map((a) => (
                 <Button key={a.label} size="sm" active={aspectActive(a.ratio)} onClick={() => applyAspect(a.ratio)}>
-                  {a.label}
+                  {/* A ratio reads the same in every language. */}
+                  {a.ratio > 0 ? a.label : t(a.label)}
                 </Button>
               ))}
             </div>
@@ -178,7 +184,7 @@ export function CropPanel() {
                           {label}
                         </Button>
                       </div>
-                      <Button variant="ghost" size="sm" onClick={() => deleteRatio(label)} title="Delete ratio" aria-label={`Delete ratio ${label}`}>
+                      <Button variant="ghost" size="sm" onClick={() => deleteRatio(label)} title={t("Delete ratio")} aria-label={t("Delete ratio {name}", { name: label })}>
                         {"×"}
                       </Button>
                     </div>
@@ -191,8 +197,8 @@ export function CropPanel() {
               <NumberInput
                 min={1}
                 width="3rem"
-                aria-label="Custom ratio width"
-                title="The custom ratio's width. Enter applies it."
+                aria-label={t("Custom ratio width")}
+                title={t("The custom ratio's width. Enter applies it.")}
                 value={custom.width}
                 onChange={(width) => setCustomRatio({ ...custom, width })}
                 onKeyDown={applyOnEnter}
@@ -201,8 +207,8 @@ export function CropPanel() {
               <NumberInput
                 min={1}
                 width="3rem"
-                aria-label="Custom ratio height"
-                title="The custom ratio's height. Enter applies it."
+                aria-label={t("Custom ratio height")}
+                title={t("The custom ratio's height. Enter applies it.")}
                 value={custom.height}
                 onChange={(height) => setCustomRatio({ ...custom, height })}
                 onKeyDown={applyOnEnter}
@@ -210,15 +216,15 @@ export function CropPanel() {
               <Button
                 size="sm"
                 active={aspectActive(customRatio)}
-                title="Lock the crop to the width and height typed beside it"
+                title={t("Lock the crop to the width and height typed beside it")}
                 onClick={() => applyAspect(customRatio)}
                 className={cls.customButton}
               >
-                Custom
+                {t("Custom")}
               </Button>
               {!savingRatio && (
-                <Button size="sm" onClick={() => setSavingRatio(true)} title="Save this width and height to the list, to apply in one click">
-                  Save...
+                <Button size="sm" onClick={() => setSavingRatio(true)} title={t("Save this width and height to the list, to apply in one click")}>
+                  {t("Save...")}
                 </Button>
               )}
             </Row>
@@ -237,8 +243,8 @@ export function CropPanel() {
                     value={ratioName}
                     onChange={setRatioName}
                     placeholder={ratioText(custom)}
-                    aria-label="Ratio name"
-                    title="A name for the list. Left empty, the ratio is listed by its width and height."
+                    aria-label={t("Ratio name")}
+                    title={t("A name for the list. Left empty, the ratio is listed by its width and height.")}
                     autoFocus
                     onKeyDown={(e) => {
                       if (e.key === "Escape") closeSaveForm();
@@ -246,9 +252,9 @@ export function CropPanel() {
                   />
                 </div>
                 <Button type="submit" size="sm">
-                  Save
+                  {t("Save")}
                 </Button>
-                <Button type="button" variant="ghost" size="sm" title="Cancel" aria-label="Cancel saving the ratio" onClick={closeSaveForm}>
+                <Button type="button" variant="ghost" size="sm" title={t("Cancel")} aria-label={t("Cancel saving the ratio")} onClick={closeSaveForm}>
                   {"×"}
                 </Button>
               </form>
@@ -257,7 +263,7 @@ export function CropPanel() {
         )}
 
         <Slider
-          label="Straighten"
+          label={t("Straighten")}
           // Displayed value is negated so dragging rotates the intuitive way;
           // the stored `straighten` (and leveling) keep their sign convention.
           value={Math.round(-straighten * 10) / 10}
@@ -280,11 +286,11 @@ export function CropPanel() {
         />
 
         {cropping && (
-          <Section title="Overlay">
+          <Section title={t("Overlay")}>
             <div className={cls.grid}>
               {CROP_GUIDES.map((g) => (
-                <Button key={g.id} size="sm" active={guide === g.id} title="O cycles · Shift+O flips" onClick={() => setGuide(g.id)}>
-                  {g.label}
+                <Button key={g.id} size="sm" active={guide === g.id} title={t("O cycles · Shift+O flips")} onClick={() => setGuide(g.id)}>
+                  {t(g.label)}
                 </Button>
               ))}
             </div>
@@ -292,12 +298,12 @@ export function CropPanel() {
           </Section>
         )}
 
-        <Toggle label="Constrain to image" checked={constrain} onChange={(on) => setCropOptions({ constrain: on })} />
+        <Toggle label={t("Constrain to image")} checked={constrain} onChange={(on) => setCropOptions({ constrain: on })} />
 
         {!cropping && (
           <Toggle
-            label="Show grid"
-            title="A grid over the photo, for checking horizons, verticals and lens distortion. Its shortcut is under Preferences ▸ Shortcuts."
+            label={t("Show grid")}
+            title={t("A grid over the photo, for checking horizons, verticals and lens distortion. Its shortcut is under Preferences ▸ Shortcuts.")}
             checked={grid.show}
             onChange={setShowGrid}
           />
@@ -305,7 +311,7 @@ export function CropPanel() {
         {!cropping && grid.show && gridSize}
 
         <Button full onClick={resetCrop}>
-          Reset crop
+          {t("Reset crop")}
         </Button>
       </Stack>
     </Panel>
